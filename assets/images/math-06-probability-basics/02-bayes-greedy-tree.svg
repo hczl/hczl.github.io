@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 316" width="960" height="316" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2453db"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#c84b31"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#8b94a3"/>
+    </marker>
+  </defs>
+  <rect width="960" height="316" fill="#ffffff"/>
+
+  <!-- Left panel: Bayes rare base-rate tree -->
+  <rect x="20" y="16" width="452" height="284" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="246" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">贝叶斯更新：低先验（0.1%）下报警样本的真实构成</text>
+
+  <!-- Root -->
+  <rect x="34" y="122" width="64" height="42" rx="5" fill="#ffffff" stroke="#242c39" stroke-width="1.4"/>
+  <text x="66" y="140" font-size="11.5" fill="#242c39" text-anchor="middle" font-weight="600">10 万条</text>
+  <text x="66" y="156" font-size="11" fill="#68717e" text-anchor="middle">线上请求</text>
+
+  <!-- Upper branch: M (0.001) -->
+  <path d="M 98 134 L 156 95" fill="none" stroke="#c84b31" stroke-width="1.8" marker-end="url(#arr-red)"/>
+  <text x="122" y="104" font-size="10.5" fill="#c84b31" text-anchor="middle">0.001</text>
+
+  <rect x="160" y="72" width="76" height="40" rx="5" fill="#ffffff" stroke="#c84b31" stroke-width="1.5"/>
+  <text x="198" y="90" font-size="12" fill="#c84b31" text-anchor="middle" font-weight="600">违规 M</text>
+  <text x="198" y="105" font-size="10.5" fill="#68717e" text-anchor="middle">100 条</text>
+
+  <line x1="236" y1="92" x2="298" y2="92" stroke="#c84b31" stroke-width="1.8" marker-end="url(#arr-red)"/>
+  <text x="267" y="84" font-size="10.5" fill="#c84b31" text-anchor="middle">检出 0.99</text>
+
+  <rect x="302" y="69" width="154" height="46" rx="5" fill="#fff4f1" stroke="#c84b31" stroke-width="1.6"/>
+  <text x="379" y="89" font-size="12" fill="#c84b31" text-anchor="middle" font-weight="600">真报警 +：99 条</text>
+  <text x="379" y="106" font-size="11" fill="#c84b31" text-anchor="middle">P(M, +) = 0.00099</text>
+
+  <!-- Muted non-alarm branch from M -->
+  <path d="M 236 102 L 296 124" fill="none" stroke="#8b94a3" stroke-width="1.1" stroke-dasharray="3 2.5" marker-end="url(#arr-gray)"/>
+  <text x="356" y="131" font-size="10.5" fill="#8b94a3" text-anchor="middle">漏报 −：1 条（0.00001）</text>
+
+  <!-- Lower branch: M^c (0.999) -->
+  <path d="M 98 152 L 156 187" fill="none" stroke="#2453db" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <text x="122" y="182" font-size="10.5" fill="#2453db" text-anchor="middle">0.999</text>
+
+  <rect x="160" y="168" width="76" height="40" rx="5" fill="#ffffff" stroke="#2453db" stroke-width="1.5"/>
+  <text x="198" y="186" font-size="12" fill="#2453db" text-anchor="middle" font-weight="600">正常 Mᶜ</text>
+  <text x="198" y="201" font-size="10.5" fill="#68717e" text-anchor="middle">99900 条</text>
+
+  <line x1="236" y1="184" x2="298" y2="184" stroke="#2453db" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <text x="267" y="176" font-size="10.5" fill="#2453db" text-anchor="middle">误报 0.02</text>
+
+  <rect x="302" y="161" width="154" height="46" rx="5" fill="#eef3fe" stroke="#2453db" stroke-width="1.6"/>
+  <text x="379" y="181" font-size="12" fill="#2453db" text-anchor="middle" font-weight="600">误报警 +：1998 条</text>
+  <text x="379" y="198" font-size="11" fill="#2453db" text-anchor="middle">P(Mᶜ, +) = 0.01998</text>
+
+  <!-- Muted non-alarm branch from M^c -->
+  <path d="M 236 196 L 296 218" fill="none" stroke="#8b94a3" stroke-width="1.1" stroke-dasharray="3 2.5" marker-end="url(#arr-gray)"/>
+  <text x="368" y="224" font-size="10.5" fill="#8b94a3" text-anchor="middle">正常放行 −：97902 条（0.97902）</text>
+
+  <!-- Summary box in left panel -->
+  <rect x="34" y="240" width="422" height="46" rx="5" fill="#ffffff" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="245" y="259" font-size="11.5" fill="#242c39" text-anchor="middle">总报警 P(+) = 0.00099 + 0.01998 = 0.02097（共 2097 条，误报占 95.28%）</text>
+  <text x="245" y="278" font-size="12" fill="#c84b31" text-anchor="middle" font-weight="600">后验概率 P(M | +) = 99 / 2097 ≈ 0.0472（单轮报警仅 4.72% 真违规）</text>
+
+  <!-- Right panel: 2-step autoregressive tree -->
+  <rect x="488" y="16" width="452" height="284" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="714" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">两步自回归生成树：局部贪心最高不等于整句概率最高</text>
+
+  <!-- Context root -->
+  <rect x="502" y="124" width="58" height="38" rx="5" fill="#ffffff" stroke="#242c39" stroke-width="1.4"/>
+  <text x="531" y="148" font-size="12" fill="#242c39" text-anchor="middle" font-weight="600">上文 c</text>
+
+  <!-- Step 1 top node: "约" (0.55, greedy choice) -->
+  <path d="M 560 135 L 614 96" fill="none" stroke="#c84b31" stroke-width="1.8" marker-end="url(#arr-red)"/>
+  <text x="582" y="105" font-size="10.5" fill="#c84b31" text-anchor="middle" font-weight="600">0.55</text>
+
+  <rect x="618" y="76" width="64" height="34" rx="5" fill="#fff4f1" stroke="#c84b31" stroke-width="1.6"/>
+  <text x="650" y="98" font-size="12" fill="#c84b31" text-anchor="middle" font-weight="600">“约”</text>
+
+  <!-- 3 leaves from "约" -->
+  <path d="M 682 86 L 736 62" fill="none" stroke="#c84b31" stroke-width="1.6" marker-end="url(#arr-red)"/>
+  <text x="708" y="66" font-size="10" fill="#c84b31" text-anchor="middle">0.34</text>
+  <rect x="740" y="49" width="184" height="26" rx="4" fill="#fff4f1" stroke="#c84b31" stroke-width="1.4"/>
+  <text x="832" y="66" font-size="11.5" fill="#c84b31" text-anchor="middle" font-weight="600">“约百”  0.55×0.34 = 0.187</text>
+
+  <line x1="682" y1="93" x2="736" y2="93" stroke="#8b94a3" stroke-width="1.2" marker-end="url(#arr-gray)"/>
+  <text x="708" y="89" font-size="10" fill="#68717e" text-anchor="middle">0.33</text>
+  <rect x="740" y="80" width="184" height="26" rx="4" fill="#ffffff" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="832" y="97" font-size="11" fill="#68717e" text-anchor="middle">“约千”  0.55×0.33 = 0.1815</text>
+
+  <path d="M 682 100 L 736 124" fill="none" stroke="#8b94a3" stroke-width="1.2" marker-end="url(#arr-gray)"/>
+  <text x="708" y="122" font-size="10" fill="#68717e" text-anchor="middle">0.33</text>
+  <rect x="740" y="111" width="184" height="26" rx="4" fill="#ffffff" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="832" y="128" font-size="11" fill="#68717e" text-anchor="middle">“约万”  0.55×0.33 = 0.1815</text>
+
+  <!-- Step 1 bottom node: "共" (0.45, global winner branch) -->
+  <path d="M 560 151 L 614 188" fill="none" stroke="#2453db" stroke-width="2.0" marker-end="url(#arr-blue)"/>
+  <text x="582" y="182" font-size="10.5" fill="#2453db" text-anchor="middle" font-weight="600">0.45</text>
+
+  <rect x="618" y="172" width="64" height="34" rx="5" fill="#eef3fe" stroke="#2453db" stroke-width="1.8"/>
+  <text x="650" y="194" font-size="12" fill="#2453db" text-anchor="middle" font-weight="600">“共”</text>
+
+  <!-- 2 leaves from "共" -->
+  <path d="M 682 183 L 736 168" fill="none" stroke="#2453db" stroke-width="2.0" marker-end="url(#arr-blue)"/>
+  <text x="708" y="169" font-size="10.5" fill="#2453db" text-anchor="middle" font-weight="600">0.90</text>
+  <rect x="740" y="152" width="184" height="30" rx="4" fill="#eef3fe" stroke="#2453db" stroke-width="1.8"/>
+  <text x="832" y="171" font-size="12" fill="#2453db" text-anchor="middle" font-weight="600">“共计”  0.45×0.90 = 0.405</text>
+
+  <path d="M 682 195 L 736 210" fill="none" stroke="#8b94a3" stroke-width="1.2" marker-end="url(#arr-gray)"/>
+  <text x="708" y="213" font-size="10" fill="#68717e" text-anchor="middle">0.10</text>
+  <rect x="740" y="196" width="184" height="26" rx="4" fill="#ffffff" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="832" y="213" font-size="11" fill="#68717e" text-anchor="middle">“共有”  0.45×0.10 = 0.045</text>
+
+  <!-- Summary box in right panel -->
+  <rect x="502" y="240" width="422" height="46" rx="5" fill="#ffffff" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="713" y="259" font-size="11.5" fill="#c84b31" text-anchor="middle">贪心解码在 t = 1 选 0.55 &gt; 0.45 剪掉“共”，最终拿到“约百”（0.187）</text>
+  <text x="713" y="278" font-size="12" fill="#2453db" text-anchor="middle" font-weight="600">全局最高联合概率为“共计”（0.405），束宽 K ≥ 2 的束搜索可保留</text>
+</svg>
