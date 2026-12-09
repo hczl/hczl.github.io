@@ -22,7 +22,7 @@ $$
 M = \begin{bmatrix} 3 & 2 & 2 \\ 2 & 3 & -2 \end{bmatrix}
 $$
 
-讨论对角化失效情形时会再引入两个 2×2 上三角矩阵和一个旋转矩阵做对照。文中的验证代码在 Python 3.9.6 和 NumPy 2.0.2 下运行。
+讨论对角化失效情形时会再引入两个 2×2 上三角矩阵和一个旋转矩阵做对照。
 
 ## 特征方向与特征值
 
@@ -123,35 +123,6 @@ $$
 一般的矩形矩阵并不对称，但拿任意实矩阵 $$X$$ 与自身转置相乘，得到的 $$X^\top X$$ 和 $$XX^\top$$ 一定是实对称方阵，因为 $$(X^\top X)^\top = X^\top (X^\top)^\top = X^\top X$$。不仅如此，对任意向量 $$\mathbf{x}$$，都有 $$\mathbf{x}^\top (X^\top X)\mathbf{x} = (X\mathbf{x})^\top (X\mathbf{x}) = \lVert X\mathbf{x} \rVert_2^2 \ge 0$$；把满足 $$(X^\top X)\mathbf{x} = \lambda \mathbf{x}$$ 的非零特征向量代进去，左边变成 $$\mathbf{x}^\top(\lambda \mathbf{x}) = \lambda(\mathbf{x}^\top \mathbf{x}) = \lambda \lVert \mathbf{x} \rVert_2^2 \ge 0$$，由于 $$\lVert \mathbf{x} \rVert_2^2 > 0$$，必然有 $$\lambda \ge 0$$。所有特征值都非负的实对称矩阵称为半正定矩阵，下一节构造奇异值分解会用到这一性质。
 {: #ref-psd }
 
-在 NumPy 里，对称矩阵应当优先调用专用的 `eigh`，它保证返回升序的实特征值和标准正交特征向量；一般方阵则用 `eig`，返回值可能含复数，特征向量也不保证正交。下面用代码核验 $$A$$ 和 $$B$$（特征向量的整体正负号由底层数值库选定，与手算相反不影响正确性）：
-
-```python
-import numpy as np
-
-A = np.array([[2.0, 1.0],
-              [1.0, 2.0]])
-lam, Q = np.linalg.eigh(A)
-print("A eigenvalues:", lam)
-print("Q.T @ Q == I:", np.allclose(Q.T @ Q, np.eye(2)))
-print("Q @ diag(lam) @ Q.T == A:", np.allclose(Q @ np.diag(lam) @ Q.T, A))
-
-B = np.array([[2.0, 1.0],
-              [0.0, 3.0]])
-lam_b, S = np.linalg.eig(B)
-print("B eigenvalues:", lam_b)
-print("B s1·s2:", round(float(S[:, 0] @ S[:, 1]), 4))
-print("S @ diag(lam_b) @ inv(S) == B:", np.allclose(S @ np.diag(lam_b) @ np.linalg.inv(S), B))
-```
-
-```text
-A eigenvalues: [1. 3.]
-Q.T @ Q == I: True
-Q @ diag(lam) @ Q.T == A: True
-B eigenvalues: [2. 3.]
-B s1·s2: 0.7071
-S @ diag(lam_b) @ inv(S) == B: True
-```
-
 ## 矩形矩阵与奇异值分解
 
 特征值只对方阵有定义，但大模型里的线性层权重、词表嵌入和注意力投影矩阵绝大多数都是矩形。比如开头那张 2×3 矩阵 $$M$$，它把三维空间里的向量映射到二维平面，输入和输出不在同一个维度里，无法讨论变换前后“方向不变”。
@@ -210,33 +181,6 @@ $$
 
 再区分一下奇异值与特征值：对实对称半正定矩阵（例如开头的 $$A$$），SVD 与谱分解重合，奇异值就是特征值 3 和 1；对一般方阵两者通常不同，例如不可对角化的剪切矩阵 $$J = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}$$，两个特征值都是 1，而奇异值（输出椭圆的长短半轴）约为 1.618 和 0.618。
 
-用 NumPy 对 $$M$$ 做 SVD，并核验只留第一项时的秩 1 近似（`full_matrices=False` 只返回前 $$\min(m, n)$$ 组奇异向量，做低秩截断时更省内存；`svd` 返回转置后的 `Vt`，且成对左、右奇异向量同时变号不影响外积 $$\mathbf{u}_i \mathbf{v}_i^\top$$）：
-
-```python
-import numpy as np
-
-M = np.array([[3.0, 2.0,  2.0],
-              [2.0, 3.0, -2.0]])
-U, s, Vt = np.linalg.svd(M, full_matrices=False)
-M1 = (U[:, :1] * s[:1]) @ Vt[:1]
-E = M - M1
-print("singular values:", s)
-print("M1:\n", M1.round(4))
-print("spectral err:", round(float(np.linalg.norm(E, 2)), 6),
-      "frobenius err:", round(float(np.linalg.norm(E, 'fro')), 6))
-print("||M||_F^2:", round(float(np.linalg.norm(M, 'fro') ** 2), 6),
-      "sum(s^2):", round(float((s ** 2).sum()), 6))
-```
-
-```text
-singular values: [5. 3.]
-M1:
- [[2.5 2.5 0. ]
- [2.5 2.5 0. ]]
-spectral err: 3.0 frobenius err: 3.0
-||M||_F^2: 34.0 sum(s^2): 34.0
-```
-
 ## 秩与低秩近似
 
 把 [式](#eq-svd) 作用到任意输入向量 $$\mathbf{x}$$ 上，展开成逐项叠加的形式：
@@ -247,7 +191,7 @@ $$
 
 从这行展开可以看出两条常用结论：
 
-1. 矩阵的秩等于非零奇异值的个数。只有 $$\sigma_i > 0$$ 的项对输出有贡献，$$\sigma_i = 0$$ 对应的方向（如上面的 $$\mathbf{v}_3$$）会被映射为零向量，因此矩阵的秩恰好等于非零奇异值的个数 $$r \le \min(m, n)$$。每一项 $$\mathbf{u}_i \mathbf{v}_i^\top$$ 都是[秩 1 矩阵](/notes/math-01-vectors-matrices/#ref-outer-def)，秩为 $$r$$ 的 $$m \times n$$ 矩阵不需要存满 $$mn$$ 个数，只需存成 $$m \times r$$ 和 $$r \times n$$ 两张窄矩阵，元素总数降为 $$r(m + n)$$。在浮点计算中，理论上为 0 的奇异值常因舍入变成 $$10^{-15}$$ 量级的小数，NumPy 的 `matrix_rank` 内部也是先算奇异值再按阈值计数，因此分析实际矩阵时，观察奇异值从大到小的衰减曲线比只看一个整数秩更有参考价值。
+1. 矩阵的秩等于非零奇异值的个数。只有 $$\sigma_i > 0$$ 的项对输出有贡献，$$\sigma_i = 0$$ 对应的方向（如上面的 $$\mathbf{v}_3$$）会被映射为零向量，因此矩阵的秩恰好等于非零奇异值的个数 $$r \le \min(m, n)$$。每一项 $$\mathbf{u}_i \mathbf{v}_i^\top$$ 都是[秩 1 矩阵](/notes/math-01-vectors-matrices/#ref-outer-def)，秩为 $$r$$ 的 $$m \times n$$ 矩阵不需要存满 $$mn$$ 个数，只需存成 $$m \times r$$ 和 $$r \times n$$ 两张窄矩阵，元素总数降为 $$r(m + n)$$。在浮点计算中，理论上为 0 的奇异值常因舍入变成 $$10^{-15}$$ 量级的小数，数值线性代数求解器判断矩阵秩时也是先算奇异值再按阈值计数，因此分析实际矩阵时，观察奇异值从大到小的衰减曲线比只看一个整数秩更有参考价值。
 
 2. 按奇异值大小只保留前 $$k$$ 项，就得到矩阵的低秩近似（截断 SVD）。把奇异值从大到小排列，靠前的 $$\sigma_i$$ 对应振幅最大的主方向，靠后极小的 $$\sigma_i$$ 对应次要细节或噪声。舍弃第 $$k$$ 项之后的部分，得到
 
@@ -268,31 +212,9 @@ $$
 $$
 {: #eq-eckart-young }
 
-这就是 Eckart-Young 定理给出的最优性保证：在所有秩不超过 $$k$$ 的矩阵中，[式](#eq-trunc-svd) 在这两种范数下误差最小。套回 $$M$$ 的秩 1 截断，舍弃的只有 $$\sigma_2 = 3$$，代入 [式](#eq-eckart-young) 两种误差都是 3，与前面代码输出一致。
+这就是 Eckart-Young 定理给出的最优性保证：在所有秩不超过 $$k$$ 的矩阵中，[式](#eq-trunc-svd) 在这两种范数下误差最小。套回 $$M$$ 的秩 1 截断，舍弃的只有 $$\sigma_2 = 3$$，代入 [式](#eq-eckart-young) 两种误差都等于 $$3$$。
 
-不过最优性只代表不存在误差更小的秩 $$k$$ 近似，绝对误差有多小仍取决于原矩阵奇异值的衰减速度。拿两个 256×256 矩阵实测对比：一个是纯标准高斯随机矩阵，另一个由秩 16 的低秩主结构叠加 5% 随机噪声构成，分别计算截断到 $$k = 16, 32, 64$$ 时的相对误差 $$\lVert W - W_k \rVert_F / \lVert W \rVert_F$$：
-
-```python
-import numpy as np
-
-rng = np.random.default_rng(0)
-n = 256
-W_rand = rng.standard_normal((n, n))
-W_low = (rng.standard_normal((n, 16)) @ rng.standard_normal((16, n))) / np.sqrt(16) + 0.05 * rng.standard_normal((n, n))
-
-for name, W in [("随机高斯矩阵", W_rand), ("低秩主结构 + 小噪声", W_low)]:
-    s = np.linalg.svd(W, compute_uv=False)
-    total = np.linalg.norm(s)
-    errs = [round(float(np.linalg.norm(s[k:]) / total), 4) for k in (16, 32, 64)]
-    print(f"{name}: k=16 -> {errs[0]}, k=32 -> {errs[1]}, k=64 -> {errs[2]}")
-```
-
-```text
-随机高斯矩阵: k=16 -> 0.8879, k=32 -> 0.7887, k=64 -> 0.6123
-低秩主结构 + 小噪声: k=16 -> 0.0463, k=32 -> 0.0409, k=64 -> 0.0316
-```
-
-在 $$k = 16$$ 时，用两张 256×16 的窄矩阵替代 256×256 原矩阵，参数缩减到 12.5%。面对有低秩结构的矩阵，相对误差为 4.6%，主体几乎完整保留；面对奇异值平缓的随机满秩矩阵，即便留到 $$k = 64$$（参数占一半），相对误差仍达 61.2%。此外在实际压缩神经网络时，权重自身的数值重构误差小并不自动等价于模型输出精度不变，因为不同输入维度的激活幅度差异很大。
+不过最优性只代表不存在误差更小的秩 $$k$$ 近似，绝对误差有多小仍取决于原矩阵奇异值的衰减速度。由 [式](#eq-eckart-young) 可知，截断到秩 $$k$$ 的相对 Frobenius 误差为 $$\lVert W - W_k \rVert_F / \lVert W \rVert_F = \sqrt{\sum_{i > k} \sigma_i^2 / \sum_{i=1}^r \sigma_i^2}$$：如果一张 $$256 \times 256$$ 矩阵由秩 $$16$$ 的主结构叠加 $$5\%$$ 随机微弱噪声构成（前 $$16$$ 个奇异值集中了绝大部分平方和），取 $$k = 16$$ 用两张 $$256 \times 16$$ 的窄矩阵替代原矩阵，参数缩减到 $$12.5\%$$，相对误差仅约 $$4.6\%$$；反之，面对奇异值平缓分布的标准高斯随机满秩矩阵，即便留到 $$k = 64$$（参数占一半），相对误差仍超过 $$61\%$$。此外在实际压缩神经网络时，权重自身的数值重构误差小并不自动等价于模型输出精度不变，因为不同输入维度的激活幅度差异很大。
 
 ## 在大模型里
 
@@ -321,4 +243,3 @@ for name, W in [("随机高斯矩阵", W_rand), ("低秩主结构 + 小噪声", 
 - Carl Eckart、Gale Young，[The approximation of one matrix by another of lower rank](https://doi.org/10.1007/BF02288367)，Psychometrika，1936。
 - Leon Mirsky，[Symmetric gauge functions and unitarily invariant norms](https://doi.org/10.1093/qmath/11.1.50)，The Quarterly Journal of Mathematics，1960。
 - Edward J. Hu 等，[LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685)，ICLR 2022。
-- NumPy 文档：[numpy.linalg.eigh](https://numpy.org/doc/stable/reference/generated/numpy.linalg.eigh.html)、[numpy.linalg.eig](https://numpy.org/doc/stable/reference/generated/numpy.linalg.eig.html)、[numpy.linalg.svd](https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html)、[numpy.linalg.matrix_rank](https://numpy.org/doc/stable/reference/generated/numpy.linalg.matrix_rank.html)。

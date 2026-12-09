@@ -10,7 +10,7 @@ series_order: 4
 
 前三篇讲的向量、矩阵、投影和奇异值分解（SVD），描述的都是参数固定时数据如何一步步变换。模型训练要解决的是反过来的问题：给定输入和期望输出，先用一个标量损失 $$\mathcal{L}$$ 度量当前预测偏离目标有多远，再反复微调模型里的几十亿个参数，让 $$\mathcal{L}$$ 逐渐变小。每个参数调大一点会让损失上升还是下降、幅度有多大，以及几十亿个参数同时调整时应该朝哪个方向移动，这些问题都要靠微积分里的导数、偏导数与梯度来回答。
 
-多层网络里复合函数逐层求导用到的链式法则和矩阵求导留到下一篇。文中验证代码在 Python 3.9.6、NumPy 2.0.2 下运行。
+多层网络里复合函数逐层求导用到的链式法则和矩阵求导留到下一篇。
 
 ## 导数与一阶线性近似
 
@@ -62,33 +62,7 @@ $$
 
 {% include figure.html src="/assets/images/math-04-derivatives-gradients/01-activations-derivatives.svg" alt="ReLU、Sigmoid 和 SiLU 三种激活函数及其导数曲线对比" caption="图 1：三种常用激活函数（蓝实线）与各自的导数（红虚线）" %}
 
-下面用代码核对 Sigmoid 和 SiLU 在几个代表点上的导数值：
-
-```python
-import numpy as np
-
-def sigmoid(x):
-    return 1.0 / (1.0 + np.exp(-x))
-
-xs = np.array([-2.0, -1.28, 0.0, 2.0, 6.0])
-s = sigmoid(xs)
-sig_grad = s * (1.0 - s)
-silu_grad = s + xs * sig_grad
-
-print("x:       ", xs)
-print("sigmoid':", sig_grad.round(4))
-print("silu:    ", (xs * s).round(4))
-print("silu':   ", silu_grad.round(4))
-```
-
-```text
-x:        [-2.   -1.28  0.    2.    6.  ]
-sigmoid': [0.105  0.1702 0.25   0.105  0.0025]
-silu:     [-0.2384 -0.2785  0.      1.7616  5.9852]
-silu':    [-9.0800e-02 -3.0000e-04  5.0000e-01  1.0908e+00  1.0123e+00]
-```
-
-在 $$x = 2$$ 处，$$\mathrm{SiLU}'(2) \approx 1.0908$$，略大于 $$1$$：观察[式](#eq-silu-deriv)，正半轴上除了第一项 $$\sigma(2) \approx 0.8808$$ 接近 $$1$$ 之外，第二项 $$2\,\sigma'(2) \approx 0.2100$$ 也为正（$$\sigma(x)$$ 自身还在向 $$1$$ 上升），两项相加使斜率暂时超过 $$1$$。
+对照图 1 右侧红虚线还能看到，在 $$x = 2$$ 附近 $$\mathrm{SiLU}'(2) \approx 1.0908$$，略大于 $$1$$：观察[式](#eq-silu-deriv)，正半轴上除了第一项 $$\sigma(2) \approx 0.8808$$ 接近 $$1$$ 之外，第二项 $$2\,\sigma'(2) = 2 \times 0.8808 \times 0.1192 \approx 0.2100$$ 也为正（$$\sigma(x)$$ 自身还在向 $$1$$ 上升），两项相加使斜率暂时超过 $$1$$。
 
 ## 偏导数
 
@@ -204,31 +178,7 @@ $$
 
    当 $$A$$ 是实对称矩阵（$$A^\top = A$$）时，[式](#eq-grad-quad)简化为常用的 $$2A\mathbf{x}$$。
 
-拿[式](#eq-example-f)里的 $$f(x_1, x_2) = 2x_1^2 + x_1 x_2 + x_2^2$$ 核对一下。对照 $$A_{11}x_1^2 + (A_{12} + A_{21})x_1 x_2 + A_{22}x_2^2$$，对角元素固定为 $$A_{11} = 2,\; A_{22} = 1$$，而交叉项系数只需满足 $$A_{12} + A_{21} = 1$$。如果把 $$1$$ 平分给上下三角（取 $$A_{12} = A_{21} = 0.5$$），得到对称矩阵 $$A = \begin{bmatrix} 2 & 0.5 \\ 0.5 & 1 \end{bmatrix}$$，在 $$\mathbf{x} = [1, 2]^\top$$ 处套用 $$2A\mathbf{x}$$ 算出 $$\begin{bmatrix} 4 & 1 \\ 1 & 2 \end{bmatrix}\begin{bmatrix} 1 \\ 2 \end{bmatrix} = \begin{bmatrix} 6 \\ 5 \end{bmatrix}$$；如果把交叉项全放在右上角（取 $$B_{12} = 1,\; B_{21} = 0$$），写成非对称矩阵 $$B = \begin{bmatrix} 2 & 1 \\ 0 & 1 \end{bmatrix}$$，展开 $$\mathbf{x}^\top B \mathbf{x}$$ 仍是同一个函数，此时 $$B + B^\top = \begin{bmatrix} 2 & 1 \\ 0 & 1 \end{bmatrix} + \begin{bmatrix} 2 & 0 \\ 1 & 1 \end{bmatrix} = \begin{bmatrix} 4 & 1 \\ 1 & 2 \end{bmatrix}$$，代入[式](#eq-grad-quad)算 $$(B + B^\top)\mathbf{x}$$ 同样得到 $$[6, 5]^\top$$，与手算偏导完全一致：
-
-```python
-import numpy as np
-
-A = np.array([[2.0, 0.5],
-              [0.5, 1.0]])      # 对称写法
-B = np.array([[2.0, 1.0],
-              [0.0, 1.0]])      # 非对称写法，展开后是同一个二次型
-x = np.array([1.0, 2.0])
-dx = np.array([0.01, -0.02])
-
-grad_sym = 2 * A @ x
-grad_gen = (B + B.T) @ x
-f_x = float(x @ B @ x)
-f_next = float((x + dx) @ B @ (x + dx))
-
-print("grad_sym:", grad_sym, "grad_gen:", grad_gen)
-print("exact:", round(f_next, 6), "linear approx:", round(f_x + float(grad_sym @ dx), 6))
-```
-
-```text
-grad_sym: [6. 5.] grad_gen: [6. 5.]
-exact: 7.9604 linear approx: 7.96
-```
+拿[式](#eq-example-f)里的 $$f(x_1, x_2) = 2x_1^2 + x_1 x_2 + x_2^2$$ 核对一下。对照 $$A_{11}x_1^2 + (A_{12} + A_{21})x_1 x_2 + A_{22}x_2^2$$，对角元素固定为 $$A_{11} = 2,\; A_{22} = 1$$，而交叉项系数只需满足 $$A_{12} + A_{21} = 1$$。如果把 $$1$$ 平分给上下三角（取 $$A_{12} = A_{21} = 0.5$$），得到对称矩阵 $$A = \begin{bmatrix} 2 & 0.5 \\ 0.5 & 1 \end{bmatrix}$$，在 $$\mathbf{x} = [1, 2]^\top$$ 处套用 $$2A\mathbf{x}$$ 算出 $$\begin{bmatrix} 4 & 1 \\ 1 & 2 \end{bmatrix}\begin{bmatrix} 1 \\ 2 \end{bmatrix} = \begin{bmatrix} 6 \\ 5 \end{bmatrix}$$；如果把交叉项全放在右上角（取 $$B_{12} = 1,\; B_{21} = 0$$），写成非对称矩阵 $$B = \begin{bmatrix} 2 & 1 \\ 0 & 1 \end{bmatrix}$$，展开 $$\mathbf{x}^\top B \mathbf{x}$$ 仍是同一个函数，此时 $$B + B^\top = \begin{bmatrix} 2 & 1 \\ 0 & 1 \end{bmatrix} + \begin{bmatrix} 2 & 0 \\ 1 & 1 \end{bmatrix} = \begin{bmatrix} 4 & 1 \\ 1 & 2 \end{bmatrix}$$，代入[式](#eq-grad-quad)算 $$(B + B^\top)\mathbf{x}$$ 同样得到 $$[6, 5]^\top$$，与手算偏导完全一致。
 
 ## 二阶偏导与海森矩阵
 
@@ -302,34 +252,7 @@ $$
 
 前几节的二次函数三阶导数恒为 $$0$$，中心差分在它上面没有截断误差；这里换一个高阶导数非零的二元函数 $$g(x_1, x_2) = e^{x_1} x_2^2$$ 来实测。先算解析梯度：对 $$x_1$$ 求偏导时 $$x_2^2$$ 是常数、$$(e^{x_1})' = e^{x_1}$$，得 $$\partial g / \partial x_1 = e^{x_1} x_2^2$$；对 $$x_2$$ 求偏导时 $$e^{x_1}$$ 是常数、$$(x_2^2)' = 2x_2$$，得 $$\partial g / \partial x_2 = 2e^{x_1} x_2$$。代入 $$\mathbf{x} = [1, 2]^\top$$，解析梯度为 $$\nabla g(1, 2) = [4e,\; 4e]^\top \approx [10.873127,\; 10.873127]^\top$$。
 
-对多元函数做数值差分时，按偏导定义[式](#eq-partial-def)每次只沿一个坐标轴基向量 $$\mathbf{e}_i$$ 拨动步长 $$h$$（二元时即依次取 $$\mathbf{e}_1 = [1, 0]^\top$$ 和 $$\mathbf{e}_2 = [0, 1]^\top$$），逐个分量算出近似偏导，再与解析梯度计算 L2 距离误差：
-
-```python
-import numpy as np
-
-x = np.array([1.0, 2.0])
-def g(v):
-    return float(np.exp(v[0]) * (v[1] ** 2))
-
-g_true = np.array([np.exp(x[0]) * (x[1] ** 2),
-                   2.0 * np.exp(x[0]) * x[1]])
-
-for h in [1e-2, 1e-4, 1e-6, 1e-12]:
-    fwd = np.array([(g(x + h * e) - g(x)) / h for e in np.eye(2)])
-    cen = np.array([(g(x + h * e) - g(x - h * e)) / (2 * h) for e in np.eye(2)])
-    err_f = np.linalg.norm(fwd - g_true)
-    err_c = np.linalg.norm(cen - g_true)
-    print(f"h={h:.0e}  forward_err={err_f:.2e}  central_err={err_c:.2e}")
-```
-
-```text
-h=1e-02  forward_err=6.09e-02  central_err=1.81e-04
-h=1e-04  forward_err=6.08e-04  central_err=1.81e-08
-h=1e-06  forward_err=6.08e-06  central_err=6.95e-10
-h=1e-12  forward_err=2.45e-03  central_err=1.92e-03
-```
-
-从 $$h = 10^{-2}$$ 到 $$10^{-4}$$，前向差分误差缩小为 $$1/100$$，中心差分误差缩小为 $$1/10000$$，与[式](#eq-fwd-diff)和[式](#eq-cen-diff)推导出的阶数吻合。但继续把 $$h$$ 压到 $$10^{-12}$$ 时，两种差分的误差反而反弹回 $$10^{-3}$$：64 位双精度浮点数（fp64）大约只有 15～17 位有效十进制数字，$$g(x + h)$$ 和 $$g(x - h)$$ 的前十几位完全相同，相减时有效数字大量抵消，剩下的舍入噪声再除以 $$10^{-12}$$ 就被显著放大。工程上做梯度检验时，fp64 下通常取 $$h = 10^{-6}$$ 到 $$10^{-5}$$ 并使用中心差分；第 12 篇讲浮点数误差时会进一步拆解这类有效数字抵消。此外，数值差分每测一个参数至少要做两次前向计算，只能拿小张量做单元测试，无法用于训练包含数亿参数的网络。
+对多元函数做数值差分时，按偏导定义[式](#eq-partial-def)每次只沿一个坐标轴基向量 $$\mathbf{e}_i$$ 拨动步长 $$h$$（二元时即依次取 $$\mathbf{e}_1 = [1, 0]^\top$$ 和 $$\mathbf{e}_2 = [0, 1]^\top$$），逐个分量算出近似偏导，再与解析梯度计算 L2 距离误差。在 64 位双精度浮点数（fp64）下把 $$h$$ 从 $$10^{-2}$$ 缩到 $$10^{-4}$$ 再到 $$10^{-6}$$，前向差分误差从 $$6.09 \times 10^{-2}$$ 依次降为 $$6.08 \times 10^{-4}$$、$$6.08 \times 10^{-6}$$（每次缩小为 $$1/100$$），中心差分误差则从 $$1.81 \times 10^{-4}$$ 降到 $$1.81 \times 10^{-8}$$、$$6.95 \times 10^{-10}$$（从 $$10^{-2}$$ 到 $$10^{-4}$$ 缩小为 $$1/10000$$），与[式](#eq-fwd-diff)和[式](#eq-cen-diff)推导出的阶数吻合。但继续把 $$h$$ 压到 $$10^{-12}$$ 时，两种差分的误差反而反弹回 $$10^{-3}$$ 量级：fp64 大约只有 15～17 位有效十进制数字，$$g(x + h)$$ 和 $$g(x - h)$$ 的前十几位完全相同，相减时有效数字大量抵消，剩下的舍入噪声再除以 $$10^{-12}$$ 就被显著放大。工程上做梯度检验时，fp64 下通常取 $$h = 10^{-6}$$ 到 $$10^{-5}$$ 并使用中心差分；第 12 篇讲浮点数误差时会进一步拆解这类有效数字抵消。此外，数值差分每测一个参数至少要做两次前向计算，只能拿小张量做单元测试，无法用于训练包含数亿参数的网络。
 
 ## 在大模型里
 

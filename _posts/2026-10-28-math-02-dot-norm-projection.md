@@ -10,7 +10,7 @@ series_order: 2
 
 第一篇讲了向量怎样做线性组合、矩阵怎样把整个空间做平行等距的线性变换，但那张空间里还没有放进尺子和量角器：单看一根向量，它的长度怎么算；对比两根向量，它们之间夹多少度、方向有多接近；给定空间里的一条直线或一张平面，往上面作垂线找最近的点，垂足落在哪里。
 
-在高维空间里，这三件事全都建立在同一个最简单的运算上，就是两个向量的点积。这一篇围绕几个可手算的二维向量（$$\mathbf{u} = [3, -4]^\top$$、$$\mathbf{a} = [1, 3]^\top$$ 和 $$\mathbf{b} = [4, 2]^\top$$），顺着勾股定理和余弦定理一步步推完长度、夹角、正交矩阵和外积投影矩阵，最后看它们在大模型注意力分数、语义检索与 RMSNorm 里的具体形态。文中的验证代码在 Python 3.9.6 和 NumPy 2.0.2 下运行。
+在高维空间里，这三件事全都建立在同一个最简单的运算上，就是两个向量的点积。这一篇围绕几个可手算的二维向量（$$\mathbf{u} = [3, -4]^\top$$、$$\mathbf{a} = [1, 3]^\top$$ 和 $$\mathbf{b} = [4, 2]^\top$$），顺着勾股定理和余弦定理一步步推完长度、夹角、正交矩阵和外积投影矩阵，最后看它们在大模型注意力分数、语义检索与 RMSNorm 里的具体形态。
 
 ## 点积与向量的长度
 
@@ -228,35 +228,6 @@ $$
 
 {% include linalg-demo.html id="math02-dotproj" caption="度量与正交投影交互演示：三种范数等距圈、点积夹角、正交半平面、二维压到直线（P = qqᵀ）与三维压到平面（P = QQᵀ）" %}
 
-用 NumPy 一次核验上面手算的三种范数、$$45^\circ$$ 夹角、投影垂足 $$[2, 1]^\top$$ 与 $$P^2 = P$$：
-
-```python
-import numpy as np
-
-u = np.array([3.0, -4.0])
-print("norms (L1, L2, Linf):",
-      np.linalg.norm(u, 1), np.linalg.norm(u, 2), np.linalg.norm(u, np.inf))
-
-a = np.array([1.0, 3.0])
-b = np.array([4.0, 2.0])
-cos_ab = (a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))
-print("dot:", a @ b, "cos:", round(float(cos_ab), 4),
-      "deg:", round(float(np.degrees(np.arccos(cos_ab))), 2))
-
-p = (b @ a) / (b @ b) * b
-r = a - p
-P = np.outer(b, b) / (b @ b)
-print("proj p:", p, "residual r:", r, "b·r:", b @ r)
-print("P @ a == p:", np.allclose(P @ a, p), "P @ P == P:", np.allclose(P @ P, P))
-```
-
-```text
-norms (L1, L2, Linf): 7.0 5.0 4.0
-dot: 10.0 cos: 0.7071 deg: 45.0
-proj p: [2. 1.] residual r: [-1.  2.] b·r: 0.0
-P @ a == p: True P @ P == P: True
-```
-
 ## 在大模型里
 
 ### 注意力分数为什么要除以 √d
@@ -268,49 +239,9 @@ $$
 $$
 {: #eq-attn }
 
-为什么要除以 $$\sqrt{d}$$，直接拆开 [式](#eq-dot) 的求和项 $$\sum_{i=1}^d q_i k_i$$ 就能算出来。假设初始化或归一化后，$$\mathbf{q}$$ 和 $$\mathbf{k}$$ 的每个分量近似相互独立，均值为 $$0$$、方差为 $$1$$。那么单项乘积 $$q_i k_i$$ 的均值仍为 $$0$$，方差为 $$1$$；把 $$d$$ 个独立同分布的项加起来，总和 $$\mathbf{q}^\top \mathbf{k}$$ 的均值还是 $$0$$，但方差累加到了 $$d$$，标准差随之放大为 $$\sqrt{d}$$。当头维度 $$d = 128$$ 时，点积的标准差涨到 $$\sqrt{128} \approx 11.3$$，很容易出现绝对值二三十的分数。用随机数验证不同维度下的标准差：
+为什么要除以 $$\sqrt{d}$$，直接拆开 [式](#eq-dot) 的求和项 $$\sum_{i=1}^d q_i k_i$$ 就能算出来。假设初始化或归一化后，$$\mathbf{q}$$ 和 $$\mathbf{k}$$ 的每个分量近似相互独立，均值为 $$0$$、方差为 $$1$$。那么单项乘积 $$q_i k_i$$ 的均值仍为 $$0$$，方差为 $$1$$；把 $$d$$ 个独立同分布的项加起来，总和 $$\mathbf{q}^\top \mathbf{k}$$ 的均值还是 $$0$$，但方差累加到了 $$d$$，标准差随之放大为 $$\sqrt{d}$$。当头维度 $$d = 16, 128, 1024$$ 时，点积的标准差依次涨到 $$4$$、$$\sqrt{128} \approx 11.31$$ 和 $$32$$，很容易出现绝对值二三十的分数；同除以 $$\sqrt{d}$$ 后，标准差重新拉回 $$1$$ 附近。
 
-```python
-import numpy as np
-
-rng = np.random.default_rng(0)
-for d in (16, 128, 1024):
-    q = rng.standard_normal((10000, d))
-    k = rng.standard_normal((10000, d))
-    s = (q * k).sum(axis=1)
-    print(f"d={d:4d}: std={s.std():.2f}, scaled_std={(s / np.sqrt(d)).std():.2f}")
-```
-
-```text
-d=  16: std=4.04, scaled_std=1.01
-d= 128: std=11.37, scaled_std=1.01
-d=1024: std=31.85, scaled_std=1.00
-```
-
-实测标准差与 $$\sqrt{16} = 4$$、$$\sqrt{128} \approx 11.31$$、$$\sqrt{1024} = 32$$ 吻合，除以 $$\sqrt{d}$$ 后全部拉回 $$1$$ 附近。如果不做这一步缩放，分数之间的绝对差距会被指数函数 $$\exp(s_j)$$ 急剧放大，导致 softmax 输出几乎全部集中到最大的那一两项上。看一个 $$d = 128$$、共 8 个键向量的例子：
-
-```python
-import numpy as np
-
-def softmax(s):
-    e = np.exp(s - s.max())
-    return e / e.sum()
-
-rng = np.random.default_rng(1)
-d = 128
-q = rng.standard_normal(d)
-K = rng.standard_normal((8, d))
-scores = (K * q).sum(axis=1)
-print("unscaled:", softmax(scores).round(3))
-print("scaled:  ", softmax(scores / np.sqrt(d)).round(3))
-```
-
-```text
-unscaled: [0.    0.7   0.    0.    0.    0.    0.001 0.3  ]
-scaled:   [0.047 0.278 0.124 0.051 0.065 0.026 0.152 0.258]
-```
-
-不除 $$\sqrt{d}$$ 时，第 2 个和第 8 个位置拿走了约 $$99.9\%$$ 的权重，其余位置四舍五入到三位小数后全成了 `0.`；一旦 softmax 落进这种接近 0 或 1 的极端区域，它对输入分数的导数就会趋近于 0（第五篇推链式法则时会算出具体导数式），反向传播信号变弱，模型很难训练得动。另外在自回归生成阶段，KV Cache 里存的就是历史所有 token 的键和值，每解码一个新 token 都要拿当前 $$\mathbf{q}$$ 与缓存里成千上万个历史 $$\mathbf{k}$$ 逐一算点积，上下文越长，读取历史键值做点积的访存开销越大。
+如果不做这一步缩放，分数之间的绝对差距会被指数函数 $$\exp(s_j)$$ 急剧放大，导致 softmax 输出几乎全部集中到最大的那一两项上（例如两个原本只差 $$1$$ 个标准差的候选位置，在 $$d = 128$$ 下未缩放分数相差约 $$11.31$$，经指数放大后权重比高达 $$e^{11.31} \approx 8.2 \times 10^4$$ 倍，其余位置的权重几乎全被挤成 $$0$$）；一旦 softmax 落进这种接近 0 或 1 的极端区域，它对输入分数的导数就会趋近于 0（第五篇推链式法则时会算出具体导数式），反向传播信号变弱，模型很难训练得动。另外在自回归生成阶段，KV Cache 里存的就是历史所有 token 的键和值，每解码一个新 token 都要拿当前 $$\mathbf{q}$$ 与缓存里成千上万个历史 $$\mathbf{k}$$ 逐一算点积，上下文越长，读取历史键值做点积的访存开销越大。
 
 ### 归一化向量与语义检索
 
@@ -349,4 +280,3 @@ $$
 - 3Blue1Brown，[Essence of linear algebra](https://www.3blue1brown.com/topics/linear-algebra) 第 9 集：Dot products and duality。
 - Ashish Vaswani 等，[Attention Is All You Need](https://arxiv.org/abs/1706.03762)，NeurIPS 2017，第 3.2.1 节 Scaled Dot-Product Attention。
 - Biao Zhang、Rico Sennrich，[Root Mean Square Layer Normalization](https://arxiv.org/abs/1910.07467)，NeurIPS 2019。
-- NumPy 文档：[numpy.linalg.norm](https://numpy.org/doc/stable/reference/generated/numpy.linalg.norm.html)。

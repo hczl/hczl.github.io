@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 304" width="960" height="304" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <defs>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#c84b31"/>
+    </marker>
+  </defs>
+  <rect width="960" height="304" fill="#ffffff"/>
+
+  <!-- Left panel: Standard Uniform U(0, 1) & Inverse Transform Sampling -->
+  <rect x="20" y="16" width="452" height="272" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="246" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">均匀分布 U(0, 1) 驱动逆变换抽样（三分类 p 为例）</text>
+
+  <!-- Upper mini plot: Uniform PDF f(u) = 1 on [0, 1] (x=56..436, width=380; y=82..126, height=44) -->
+  <text x="56" y="68" font-size="11.5" fill="#242c39">① 标准均匀密度 f(u) = 1：落入任一子区间的面积恰等于该段长度</text>
+  <!-- Full [0,1] uniform rectangle -->
+  <rect x="56" y="80" width="380" height="42" fill="#f3f6fc" stroke="#2453db" stroke-width="1.3"/>
+  <!-- Shaded slice [0.7054, 0.9649) -> x = 56 + 268 = 324, width = 99 -->
+  <rect x="324" y="80" width="99" height="42" fill="#fde8e3" stroke="#c84b31" stroke-width="1.4"/>
+  <text x="190" y="105" font-size="11" fill="#2453db" text-anchor="middle">高度 f(u) = 1，总面积 1 × 1 = 1</text>
+  <text x="373.5" y="105" font-size="10.5" fill="#c84b31" text-anchor="middle" font-weight="600">面积 0.2595</text>
+
+  <!-- Lower bar: [0, 1) partitioned by C_k = [0, 0.7054, 0.9649, 1.0] -->
+  <text x="56" y="150" font-size="11.5" fill="#242c39">② 按累积和 Cₖ 切分 [0, 1)，抽 u ∈ [0, 1) 查找首个 Cₖ &gt; u：</text>
+  <!-- Seg 1: width 268 -->
+  <rect x="56" y="160" width="268" height="36" rx="2" fill="#eef3fe" stroke="#2453db" stroke-width="1.4"/>
+  <text x="190" y="182" font-size="11.5" fill="#2453db" text-anchor="middle" font-weight="600">类别 1（p₁ = 0.7054）</text>
+  <!-- Seg 2: x=324, width 99 -->
+  <rect x="324" y="160" width="99" height="36" rx="2" fill="#fff4f1" stroke="#c84b31" stroke-width="1.7"/>
+  <text x="373.5" y="182" font-size="11.5" fill="#c84b31" text-anchor="middle" font-weight="600">类别 2（0.2595）</text>
+  <!-- Seg 3: x=423, width 13 -->
+  <rect x="423" y="160" width="13" height="36" rx="1.5" fill="#eef3fe" stroke="#2453db" stroke-width="1.3"/>
+  <text x="430" y="154" font-size="9.5" fill="#68717e" text-anchor="end">p₃=0.0351</text>
+
+  <!-- Boundary ticks C_0..C_3 -->
+  <text x="56" y="211" font-size="10" fill="#68717e" text-anchor="middle">C₀ = 0</text>
+  <text x="324" y="211" font-size="10" fill="#68717e" text-anchor="middle">C₁ = 0.7054</text>
+  <text x="423" y="211" font-size="10" fill="#68717e" text-anchor="end">C₂ = 0.9649</text>
+  <text x="442" y="211" font-size="10" fill="#68717e" text-anchor="start">1</text>
+
+  <!-- Pointer u = 0.82 -> x = 56 + 0.82*380 = 367.6 -->
+  <line x1="367.6" y1="234" x2="367.6" y2="199" stroke="#c84b31" stroke-width="1.8" marker-end="url(#arr-red)"/>
+  <text x="292" y="248" font-size="11.5" fill="#c84b31" text-anchor="middle" font-weight="600">例：u = 0.82 落在 [C₁, C₂) 内 → 抽中类别 2</text>
+
+  <text x="246" y="272" font-size="11.5" fill="#68717e" text-anchor="middle">P(Cₖ₋₁ ≤ U &lt; Cₖ) = Cₖ − Cₖ₋₁ = pₖ，命中各类概率严格等于 pₖ</text>
+
+  <!-- Right panel: Continuous Gaussian PDF -->
+  <rect x="488" y="16" width="452" height="272" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="714" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">连续高斯分布 N(μ, σ²)：区间面积是概率，密度峰值可超 1</text>
+
+  <!-- Y reference lines (baseline y=226, 128px per 1.0 density) -->
+  <line x1="538" y1="98" x2="914" y2="98" stroke="#c84b31" stroke-width="1" stroke-dasharray="4 3" opacity="0.55"/>
+  <text x="530" y="102" font-size="10.5" fill="#c84b31" text-anchor="end">1.0</text>
+  <line x1="538" y1="162" x2="914" y2="162" stroke="#e5e8ef" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="530" y="166" font-size="10.5" fill="#68717e" text-anchor="end">0.5</text>
+  <text x="530" y="230" font-size="10.5" fill="#68717e" text-anchor="end">0</text>
+
+  <!-- Shaded area [-1, 1] under N(0, 1) -->
+  <polygon points="672.3,226 672.3,195.0 676.8,192.5 681.2,189.9 685.7,187.5 690.2,185.1 694.7,182.9 699.1,180.9 703.6,179.2 708.1,177.7 712.6,176.5 717.0,175.6 721.5,175.1 726.0,174.9 730.5,175.1 735.0,175.6 739.4,176.5 743.9,177.7 748.4,179.2 752.9,180.9 757.3,182.9 761.8,185.1 766.3,187.5 770.8,189.9 775.2,192.5 779.7,195.0 779.7,226" fill="#dce6fd" opacity="0.85"/>
+  <line x1="672.3" y1="195.0" x2="672.3" y2="226" stroke="#2453db" stroke-width="1.1" stroke-dasharray="3 2"/>
+  <line x1="779.7" y1="195.0" x2="779.7" y2="226" stroke="#2453db" stroke-width="1.1" stroke-dasharray="3 2"/>
+
+  <!-- Axes -->
+  <line x1="538" y1="64" x2="538" y2="226" stroke="#8b94a3" stroke-width="1.2"/>
+  <line x1="538" y1="226" x2="918" y2="226" stroke="#8b94a3" stroke-width="1.2"/>
+
+  <!-- Standard Normal N(0, 1) curve -->
+  <polyline fill="none" stroke="#2453db" stroke-width="2.2" points="538.0,225.9 543.4,225.8 548.7,225.8 554.1,225.7 559.5,225.6 564.9,225.4 570.2,225.2 575.6,225.0 581.0,224.7 586.3,224.3 591.7,223.8 597.1,223.1 602.5,222.4 607.8,221.5 613.2,220.4 618.6,219.1 623.9,217.6 629.3,215.9 634.7,214.0 640.1,211.8 645.4,209.4 650.8,206.8 656.2,204.1 661.5,201.1 666.9,198.1 672.3,195.0 677.7,191.9 683.0,188.9 688.4,186.0 693.8,183.3 699.1,180.9 704.5,178.9 709.9,177.2 715.3,175.9 720.6,175.2 726.0,174.9 731.4,175.2 736.7,175.9 742.1,177.2 747.5,178.9 752.9,180.9 758.2,183.3 763.6,186.0 769.0,188.9 774.3,191.9 779.7,195.0 785.1,198.1 790.5,201.1 795.8,204.1 801.2,206.8 806.6,209.4 811.9,211.8 817.3,214.0 822.7,215.9 828.1,217.6 833.4,219.1 838.8,220.4 844.2,221.5 849.5,222.4 854.9,223.1 860.3,223.8 865.7,224.3 871.0,224.7 876.4,225.0 881.8,225.2 887.1,225.4 892.5,225.6 897.9,225.7 903.3,225.8 908.6,225.8 914.0,225.9"/>
+
+  <!-- Narrow Normal N(1.4, 0.35^2) curve -->
+  <polyline fill="none" stroke="#c84b31" stroke-width="2.2" points="715.3,226.0 717.9,226.0 720.6,226.0 723.3,226.0 726.0,226.0 728.7,225.9 731.4,225.9 734.1,225.8 736.7,225.6 739.4,225.3 742.1,225.0 744.8,224.4 747.5,223.5 750.2,222.3 752.9,220.7 755.5,218.4 758.2,215.3 760.9,211.3 763.6,206.3 766.3,200.0 769.0,192.4 771.7,183.6 774.3,173.4 777.0,162.2 779.7,150.1 782.4,137.5 785.1,125.0 787.8,113.0 790.5,102.1 793.1,92.9 795.8,85.9 798.5,81.6 801.2,80.1 803.9,81.6 806.6,85.9 809.3,92.9 811.9,102.1 814.6,113.0 817.3,125.0 820.0,137.5 822.7,150.1 825.4,162.2 828.1,173.4 830.7,183.6 833.4,192.4 836.1,200.0 838.8,206.3 841.5,211.3 844.2,215.3 846.9,218.4 849.5,220.7 852.2,222.3 854.9,223.5 857.6,224.4 860.3,225.0 863.0,225.3 865.7,225.6 868.3,225.8 871.0,225.9 873.7,225.9 876.4,226.0 879.1,226.0 881.8,226.0 884.5,226.0 887.1,226.0"/>
+
+  <!-- Annotations -->
+  <text x="634" y="142" font-size="11.5" fill="#2453db" text-anchor="middle" font-weight="600">N(0, 1²)</text>
+  <text x="634" y="159" font-size="11" fill="#2453db" text-anchor="middle">[-1, 1] 阴影面积 ≈ 68.3%</text>
+  <text x="726" y="210" font-size="11" fill="#2453db" text-anchor="middle" font-weight="600">0.683</text>
+
+  <text x="786" y="72" font-size="11.5" fill="#c84b31" text-anchor="end" font-weight="600">N(1.4, 0.35²) 峰值 1.14 &gt; 1</text>
+
+  <!-- X-axis labels -->
+  <text x="618.6" y="243" font-size="11" fill="#68717e" text-anchor="middle">-2</text>
+  <text x="672.3" y="243" font-size="11" fill="#2453db" text-anchor="middle">-1</text>
+  <text x="726.0" y="243" font-size="11" fill="#242c39" text-anchor="middle">0</text>
+  <text x="779.7" y="243" font-size="11" fill="#2453db" text-anchor="middle">1</text>
+  <text x="801.2" y="243" font-size="10.5" fill="#c84b31" text-anchor="middle">1.4</text>
+  <text x="833.4" y="243" font-size="11" fill="#68717e" text-anchor="middle">2</text>
+
+  <text x="714" y="272" font-size="11.5" fill="#68717e" text-anchor="middle">单点宽度为 0 故 P(X = x) = 0；两条曲线各自下方总积分面积均等于 1</text>
+</svg>

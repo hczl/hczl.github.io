@@ -10,7 +10,7 @@ series_order: 5
 
 上一篇讨论的导数、偏导数与梯度，处理的都是单个函数直接对它的输入求导。真实神经网络由几十个线性变换和非线性激活层首尾相接叠成：输入 $$X$$ 先乘第一层权重 $$W_1$$，过一次激活函数得到中间结果，再乘第二层权重 $$W_2$$，如此传递几十层后才算出最终的标量损失 $$\mathcal{L}$$。如果试图把所有层展开成一个巨型公式再对第一层参数求偏导，表达式会膨胀到无法书写；而且每一层的参数本身都是矩阵，需要在不把矩阵拆成几千万个独立标量方程的前提下，直接用矩阵乘法把梯度一层层传回来。
 
-解决这两个问题的核心工具是微积分里的链式法则（Chain Rule）及其在向量与矩阵上的推广。文中验证代码在 Python 3.9.6、NumPy 2.0.2 下运行。
+解决这两个问题的核心工具是微积分里的链式法则（Chain Rule）及其在向量与矩阵上的推广。
 
 ## 一元链式法则与多路径汇合
 
@@ -94,51 +94,6 @@ $$
 
 - 穿过线性变换 $$\mathbf{z} = A\mathbf{x}$$（$$J = A$$）：$$\nabla_{\mathbf{x}} \mathcal{L} = A^\top \nabla_{\mathbf{z}} \mathcal{L}$$。
 - 穿过逐元素激活 $$\mathbf{h} = \phi(\mathbf{z})$$（$$J = \mathrm{diag}(\phi'(\mathbf{z}))$$，对角矩阵转置不变）：对角矩阵乘列向量等于对应位置元素直接相乘，即 $$\nabla_{\mathbf{z}} \mathcal{L} = \phi'(\mathbf{z}) \odot \nabla_{\mathbf{h}} \mathcal{L}$$，其中符号 $$\odot$$ 表示两个同形状向量（或矩阵）按对应位置逐元素相乘（也称 Hadamard 乘积）。
-
-下面拿一个 $$2$$ 维输入变 $$3$$ 维、过一次上一篇介绍的 SiLU 激活（[导数公式](/notes/math-04-derivatives-gradients/#eq-silu-deriv)）、再算平方误差 $$\mathcal{L} = \tfrac{1}{2}\lVert \mathbf{h} - \mathbf{t} \rVert_2^2$$ 的例子，用代码对照[式](#eq-vec-chain)与上一篇的[中心差分](/notes/math-04-derivatives-gradients/#eq-cen-diff)：
-
-```python
-import numpy as np
-
-def sigmoid(z):
-    return 1.0 / (1.0 + np.exp(-z))
-
-def silu(z):
-    return z * sigmoid(z)
-
-def silu_prime(z):
-    s = sigmoid(z)
-    return s + z * s * (1.0 - s)
-
-A = np.array([[ 2.0, -1.0],
-              [ 1.0,  0.5],
-              [-1.0,  2.0]])
-x = np.array([1.0, 2.0])
-t = np.array([1.0, 2.0, 1.0])
-
-def loss(v):
-    h = silu(A @ v)
-    return 0.5 * float(np.sum((h - t) ** 2))
-
-z = A @ x
-h = silu(z)
-g_h = h - t                         # L = 0.5 * ||h - t||^2 对 h 的梯度
-g_z = silu_prime(z) * g_h           # 穿过逐元素 SiLU：对应位置相乘
-g_x = A.T @ g_z                     # 穿过 z = Ax：左乘 Aᵀ
-
-eps = 1e-6
-num_gx = np.array([(loss(x + eps * e) - loss(x - eps * e)) / (2 * eps)
-                   for e in np.eye(2)])
-print("backprop grad_x:", g_x.round(6))
-print("central  grad_x:", num_gx.round(6))
-print("L2 diff:        ", f"{np.linalg.norm(g_x - num_gx):.2e}")
-```
-
-```text
-backprop grad_x: [-3.281445  4.412766]
-central  grad_x: [-3.281445  4.412766]
-L2 diff:         2.36e-10
-```
 
 ## 前向模式与反向传播：括号往哪边加
 
@@ -285,63 +240,6 @@ $$
    $$
 
 {% include figure.html src="/assets/images/math-05-chain-rule-matrix-calculus/02-two-layer-backprop.svg" alt="两层网络从输入 X 到损失 L=2.5 的前向激活值以及反向传播求得各层梯度的完整矩阵数值图" caption="图 2：两层网络手算实例的前向数值（上方蓝框）与反向传播各步梯度（下方红框）" %}
-
-下面用 NumPy 运行同一组矩阵的反向传播公式，并逐个扰动 $$W_1$$ 的四个元素做中心差分检验：
-
-```python
-import numpy as np
-
-X = np.array([[1.0,  2.0],
-              [3.0, -1.0]])
-Y_true = np.array([[3.0],
-                   [3.0]])
-W1 = np.array([[1.0, -1.0],
-               [1.0,  1.0]])
-W2 = np.array([[ 2.0],
-               [-1.0]])
-
-def forward_loss(W1_, W2_):
-    Z1_ = X @ W1_
-    H_ = np.maximum(0.0, Z1_)
-    Y_hat_ = H_ @ W2_
-    return 0.5 * float(np.sum((Y_hat_ - Y_true) ** 2))
-
-Z1 = X @ W1
-H = np.maximum(0.0, Z1)
-Y_hat = H @ W2
-L = 0.5 * float(np.sum((Y_hat - Y_true) ** 2))
-
-G_Y = Y_hat - Y_true
-grad_W2 = H.T @ G_Y
-G_H = G_Y @ W2.T
-G_Z1 = G_H * (Z1 > 0).astype(float)
-grad_W1 = X.T @ G_Z1
-
-eps = 1e-6
-num_W1 = np.zeros_like(W1)
-for i in range(2):
-    for j in range(2):
-        E = np.zeros_like(W1); E[i, j] = eps
-        num_W1[i, j] = (forward_loss(W1 + E, W2) - forward_loss(W1 - E, W2)) / (2 * eps)
-
-print("loss:", L)
-print("grad_W2:\n", grad_W2)
-print("grad_W1:\n", grad_W1)
-print("max |grad_W1 - num_W1|:", f"{np.max(np.abs(grad_W1 - num_W1)):.2e}")
-```
-
-```text
-loss: 2.5
-grad_W2:
- [[8.]
- [2.]]
-grad_W1:
- [[10. -2.]
- [ 6. -4.]]
-max |grad_W1 - num_W1|: 5.59e-10
-```
-
-手算得到的 $$\nabla_{W_2} \mathcal{L}$$、$$\nabla_{W_1} \mathcal{L}$$ 与代码输出完全重合，与中心差分的偏差在 $$10^{-10}$$ 量级。
 
 ## 在大模型里
 

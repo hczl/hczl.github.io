@@ -12,7 +12,7 @@ series_order: 1
 
 如果只把矩阵乘法背成“横行乘竖列再相加”的填表口诀，算单个数字够用，但遇到转置、求逆、低秩分解和多层复合时很容易迷失在下标里。换一个视角，把向量的坐标看成沿着基准方向的步数指令，把矩阵看成对整个原空间做的一次线性变换，上面这些问题就会连成同一幅几何画面。
 
-这一篇是「大模型数学基础」系列的第一篇，先在最后附上全系列篇目、符号约定和参考书单。正文的推导围绕二维向量 $$\mathbf{x} = [2, 1]^\top$$ 和几个可手算的 2×2 矩阵逐步展开，文中的验证代码在 Python 3.9.6 和 NumPy 2.0.2 下运行。
+这一篇是「大模型数学基础」系列的第一篇，先在最后附上全系列篇目、符号约定和参考书单。正文的推导围绕二维向量 $$\mathbf{x} = [2, 1]^\top$$ 和几个可手算的 2×2 矩阵逐步展开。
 
 ## 系列篇目
 
@@ -239,33 +239,6 @@ $$
 
    第三篇讲 SVD 和低秩压缩时会反复用到这种读法：把大矩阵写成若干个外积之和，每一项都是一条独立的秩 1 通道，删掉权重微弱的通道就能用窄矩阵近似原矩阵。
 
-用 NumPy 对照验证矩阵乘向量的两种读法与矩阵乘矩阵的三种读法：
-
-```python
-import numpy as np
-
-A = np.array([[2, -1],
-              [1,  1]])
-x = np.array([2, 1])
-by_cols = x[0] * A[:, 0] + x[1] * A[:, 1]
-by_rows = np.array([A[i] @ x for i in range(2)])
-print("Ax:", A @ x, "by_cols:", by_cols, "by_rows:", by_rows)
-
-P = np.array([[1, 2],
-              [3, 4]])
-Q = np.array([[5, 6],
-              [7, 8]])
-c_cols = np.column_stack([P @ Q[:, j] for j in range(2)])
-c_outer = sum(np.outer(P[:, l], Q[l, :]) for l in range(2))
-print("PQ == by_cols:", np.array_equal(P @ Q, c_cols),
-      "PQ == sum_outer:", np.array_equal(P @ Q, c_outer))
-```
-
-```text
-Ax: [3 3] by_cols: [3 3] by_rows: [3 3]
-PQ == by_cols: True PQ == sum_outer: True
-```
-
 借助“连续空间变换”的直观，矩阵乘法里三条和普通数字乘法不同的性质就很容易核对：
 
 1. 一般不满足交换律，$$AB \ne BA$$，而且作用顺序是从右往左。拿上面动画第 5、6 步里的水平剪切矩阵 $$B = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}$$ 和逆时针旋转 90° 矩阵 $$R = \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix}$$ 对比：
@@ -310,41 +283,15 @@ $$
 
 两套写法只差一个转置，几何含义完全一致：在 $$A\mathbf{x}$$ 里，$$A$$ 的每一列是输入基向量在输出空间里的落点；转置成 $$W = A^\top$$ 后，$$W$$ 的每一行就是原来的一列，因此 $$XW$$ 的每一行依然是拿输入向量的各个坐标去线性组合 $$W$$ 的各行。本系列后续推导在讲单个向量几何时用列向量 $$A\mathbf{x}$$，讲整批 token 前向计算时与 PyTorch 保持一致用 $$XW$$。
 
-实际训练和推理还会再多出一维批次大小 $$B$$（batch size），数据存成形状为 $$(B, T, d)$$ 的三维数组，这类高于二维的数组统称张量。NumPy 和 PyTorch 的矩阵乘法运算符 `@` 约定把最后两维当作矩阵相乘，前面的维度当作批次逐一配对：$$(B, T, d)$$ 乘以 $$(d, d')$$ 时，同一个权重矩阵 $$W$$ 会分别右乘批次里的每一个 $$T \times d$$ 矩阵，输出形状为 $$(B, T, d')$$。
+实际训练和推理还会再多出一维批次大小 $$B$$（batch size），数据存成形状为 $$(B, T, d)$$ 的三维数组，这类高于二维的数组统称张量。高维批量矩阵乘法约定把最后两维当作矩阵相乘，前面的维度当作批次逐一配对：$$(B, T, d)$$ 乘以 $$(d, d')$$ 时，同一个权重矩阵 $$W$$ 会分别右乘批次里的每一个 $$T \times d$$ 矩阵，输出形状为 $$(B, T, d')$$；核对两个高维张量能否相乘时，只需把最后两维单独拎出来，检查左张量的最后一维与右张量的倒数第二维是否相等。
 
-下面把前文的 $$A = \begin{bmatrix} 2 & -1 \\ 1 & 1 \end{bmatrix}$$ 转置成 $$W = A^\top$$，先看三个二维行向量组成的 $$X$$（分别取 $$[2, 1]$$、$$[1, 0]$$、$$[0, 1]$$），再看三维批次张量相乘与维度不匹配时的报错原文：
+把前文的 $$A = \begin{bmatrix} 2 & -1 \\ 1 & 1 \end{bmatrix}$$ 转置成 $$W = A^\top = \begin{bmatrix} 2 & 1 \\ -1 & 1 \end{bmatrix}$$，再把 $$[2, 1]$$、$$[1, 0]$$、$$[0, 1]$$ 三个二维行向量上下拼成 $$X$$ 相乘：
 
-```python
-import numpy as np
+$$
+XW = \begin{bmatrix} 2 & 1 \\ 1 & 0 \\ 0 & 1 \end{bmatrix}\begin{bmatrix} 2 & 1 \\ -1 & 1 \end{bmatrix} = \begin{bmatrix} 3 & 3 \\ 2 & 1 \\ -1 & 1 \end{bmatrix}
+$$
 
-A = np.array([[2.0, -1.0],
-              [1.0,  1.0]])
-X = np.array([[2.0, 1.0],
-              [1.0, 0.0],
-              [0.0, 1.0]])          # T=3 个二维行向量
-W = A.T                             # W = Aᵀ，形状 (2, 2)
-print("XW:\n", X @ W)
-
-batch_X = np.ones((2, 5, 4))        # (B=2, T=5, d=4)
-W_proj = np.ones((4, 3))            # (d=4, d'=3)
-print("batch shape:", (batch_X @ W_proj).shape)
-
-try:
-    batch_X @ np.ones((3, 4))
-except ValueError as e:
-    print(e)
-```
-
-```text
-XW:
- [[ 3.  3.]
- [ 2.  1.]
- [-1.  1.]]
-batch shape: (2, 5, 3)
-matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 3 is different from 4)
-```
-
-输出里的第一行 $$[3., 3.]$$ 和前面列向量算的 $$A[2, 1]^\top$$ 完全相同；第二行 $$[1, 0]$$ 和第三行 $$[0, 1]$$ 作为 one-hot 行向量，直接取出了 $$W$$ 的第 1 行和第 2 行。最后那条 `gufunc signature (n?,k),(k,m?)->(n?,m?)` 报错说的正是核心维度对齐规则：左操作数最后一维的长度 `4` 必须等于右操作数倒数第二维的长度，传成 `(3, 4)` 时中间是 `4` 对 `3`，直接报错。排查模型里的形状错误时，把每个张量的最后两维单独拎出来核对中间维是否相等，最快能定位问题。
+结果第一行 $$[3, 3]$$ 和前面列向量算的 $$A[2, 1]^\top$$ 完全相同；第二行 $$[1, 0]$$ 和第三行 $$[0, 1]$$ 作为 one-hot 行向量，直接取出了 $$W$$ 的第 1 行和第 2 行。
 
 ## 在大模型里
 
@@ -409,4 +356,3 @@ Transformer 里绝大多数浮点运算都花在 $$XW$$ 形式的矩阵乘法上
 - Marc Peter Deisenroth 等，[Mathematics for Machine Learning](https://mml-book.github.io/)，第 2.2 节 Matrices、第 2.5 节 Linear Independence、第 2.7 节 Linear Mappings、第 4.1 节 Determinant and Trace。
 - Ian Goodfellow 等，[Deep Learning](https://www.deeplearningbook.org/)，第 2.1 节 Scalars, Vectors, Matrices and Tensors、第 2.2 节 Multiplying Matrices and Vectors、第 2.3 节 Identity and Inverse Matrices。
 - 3Blue1Brown，[Essence of linear algebra](https://www.3blue1brown.com/topics/linear-algebra) 第 1 到 7 集：向量、线性组合与张成空间、线性变换与矩阵、矩阵乘法与复合、行列式、逆矩阵与列空间。
-- NumPy 文档：[numpy.matmul](https://numpy.org/doc/stable/reference/generated/numpy.matmul.html)、[numpy.outer](https://numpy.org/doc/stable/reference/generated/numpy.outer.html)。

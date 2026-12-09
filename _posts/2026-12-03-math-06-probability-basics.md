@@ -10,7 +10,7 @@ series_order: 6
 
 前五篇讨论的矩阵变换、激活函数与反向传播都是确定性计算：给定输入向量 $$\mathbf{x}$$ 和权重矩阵 $$W$$，每一层的输出都是唯一固定的数值。但自然语言本身存在不确定性：同一个上文“今天下午去”后面，接“开会”“打球”“买菜”都通顺合理，语言模型无法只输出唯一固定的标准答案，而是在整个词表（例如 $$151936$$ 个词元）上给出一组概率分布；训练模型更新权重的目标，也是调高真实语料序列出现的概率。
 
-要把“词表上的概率分布”“逐词自回归生成整句的概率”以及“观测到新证据后如何更新判断”算清楚，需要先建立概率论的基本运算规则。文中验证代码在 Python 3.9.6、NumPy 2.0.2 下运行。
+要把“词表上的概率分布”“逐词自回归生成整句的概率”以及“观测到新证据后如何更新判断”算清楚，需要先建立概率论的基本运算规则。
 
 ## 样本空间、事件与概率公理
 
@@ -253,43 +253,6 @@ $$
 
 {% include figure.html src="/assets/images/math-06-probability-basics/02-bayes-greedy-tree.svg" alt="左侧概率树展示 10 万条请求中 99 条真报警与 1998 条误报警使后验概率仅为 4.72%，右侧两步词元生成树展示贪心选 0.55 分支得 0.187 而错失 0.45 乘 0.90 等于 0.405 的全局最优序列" caption="图 2：低先验占比下的贝叶斯后验更新（左），以及两步自回归生成树中局部贪心与全局最大联合概率的对比（右）" %}
 
-下面用 NumPy 对照核验前面的 $$2 \times 3$$ 日志表边缘化、条件概率、独立性检验以及两轮贝叶斯更新结果：
-
-```python
-import numpy as np
-
-counts = np.array([
-    [24, 18, 18],  # X = 代码
-    [ 6,  2, 32],  # X = 闲聊
-], dtype=float)
-P_XY = counts / counts.sum()
-P_X = P_XY.sum(axis=1)             # 横向对列求和，消去 Y
-P_Y = P_XY.sum(axis=0)             # 纵向对行求和，消去 X
-P_X_given_err = P_XY[:, 0] / P_Y[0]
-P_err_given_code = P_XY[0, 0] / P_X[0]
-
-prior_1 = 0.001
-tpr, fpr = 0.99, 0.02
-post_1 = (prior_1 * tpr) / (prior_1 * tpr + (1 - prior_1) * fpr)
-post_2 = (post_1 * tpr) / (post_1 * tpr + (1 - post_1) * fpr)
-
-print("P(X):", P_X)
-print("P(Y):", P_Y)
-print("P(X | Y=含报错):", P_X_given_err)
-print("P(Y=含报错 | X=代码):", P_err_given_code)
-print("P(X=代码)*P(Y=含报错):", round(P_X[0] * P_Y[0], 4), "vs P(代码,含报错):", P_XY[0, 0])
-print(f"Bayes round 1: {post_1:.4f}, round 2: {post_2:.4f}")
-```
-
-```text
-P(X): [0.6 0.4]
-P(Y): [0.3 0.2 0.5]
-P(X | Y=含报错): [0.8 0.2]
-P(Y=含报错 | X=代码): 0.4
-P(X=代码)*P(Y=含报错): 0.18 vs P(代码,含报错): 0.24
-Bayes round 1: 0.0472, round 2: 0.7104
-```
-
 ## 在大模型里
 
 ### 自回归分解与对数概率防下溢
@@ -314,32 +277,7 @@ $$
 $$
 {: #eq-log-prob-sum }
 
-同样是 $$200$$ 个 $$0.1$$，单步对数概率为 $$\log(0.1) \approx -2.3026$$，累加 $$200$$ 步等于 $$-460.5171$$，稳稳落在 `float32` 与 `bfloat16` 都能正常表示的数值范围内：
-
-```python
-import numpy as np
-
-T = 200
-p_step = np.full(T, 0.1, dtype=np.float32)
-
-prod = np.float32(1.0)
-underflow_step = None
-for t, p in enumerate(p_step, start=1):
-    prod = np.float32(prod * p)
-    if prod == 0.0 and underflow_step is None:
-        underflow_step = t
-
-log_prob_sum = np.sum(np.log(p_step))
-print(f"direct product (T={T}): {prod} (underflow to 0.0 at step {underflow_step})")
-print(f"sum of log-probs (T={T}): {log_prob_sum:.4f}")
-```
-
-```text
-direct product (T=200): 0.0 (underflow to 0.0 at step 46)
-sum of log-probs (T=200): -460.5171
-```
-
-训练大模型时最小化的交叉熵损失（负对数似然），以及推理引擎（如 vLLM 或各家接口返回的 `logprobs` 字段）给生成序列打分时，底层保存和累加的都是[式](#eq-log-prob-sum)中的对数概率。
+同样是 $$200$$ 个 $$0.1$$，单步对数概率为 $$\log(0.1) \approx -2.3026$$，累加 $$200$$ 步等于 $$-460.5171$$，稳稳落在 `float32` 与 `bfloat16` 都能正常表示的数值范围内。训练大模型时最小化的交叉熵损失（负对数似然），以及推理引擎（如 vLLM 或各家接口返回的 `logprobs` 字段）给生成序列打分时，底层保存和累加的都是[式](#eq-log-prob-sum)中的对数概率。
 
 ### 逐步贪心解码为什么不等于整句最大概率
 
