@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 304" width="960" height="304" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <rect width="960" height="304" fill="#ffffff"/>
+
+  <rect x="20" y="16" width="452" height="272" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="246" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">单样本分类负对数似然损失 −log p(真实类别)</text>
+
+  <line x1="72" y1="230" x2="442" y2="230" stroke="#8b94a3" stroke-width="1.2"/>
+  <line x1="72" y1="230" x2="72" y2="58" stroke="#8b94a3" stroke-width="1.2"/>
+  <line x1="68" y1="190.0" x2="432" y2="190.0" stroke="#e6e9ef" stroke-width="1"/>
+  <text x="64" y="194.0" font-size="10.5" fill="#68717e" text-anchor="end">1</text>
+  <line x1="68" y1="150.0" x2="432" y2="150.0" stroke="#e6e9ef" stroke-width="1"/>
+  <text x="64" y="154.0" font-size="10.5" fill="#68717e" text-anchor="end">2</text>
+  <line x1="68" y1="110.0" x2="432" y2="110.0" stroke="#e6e9ef" stroke-width="1"/>
+  <text x="64" y="114.0" font-size="10.5" fill="#68717e" text-anchor="end">3</text>
+  <line x1="68" y1="70.0" x2="432" y2="70.0" stroke="#e6e9ef" stroke-width="1"/>
+  <text x="64" y="74.0" font-size="10.5" fill="#68717e" text-anchor="end">4</text>
+  <text x="64" y="233" font-size="10.5" fill="#68717e" text-anchor="end">0</text>
+
+  <text x="72.0" y="246" font-size="10.5" fill="#68717e" text-anchor="middle">0</text>
+  <text x="165.6" y="246" font-size="10.5" fill="#c84b31" text-anchor="middle" font-weight="600">0.26</text>
+  <text x="252.0" y="246" font-size="10.5" fill="#68717e" text-anchor="middle">0.5</text>
+  <text x="325.8" y="246" font-size="10.5" fill="#2453db" text-anchor="middle">0.71</text>
+  <text x="432.0" y="246" font-size="10.5" fill="#1b7f5a" text-anchor="middle" font-weight="600">1.0</text>
+
+  <path d="M 79.20,73.52 L 82.80,89.74 L 86.40,101.24 L 90.00,110.17 L 93.60,117.46 L 97.20,123.63 L 100.80,128.97 L 104.40,133.68 L 108.00,137.90 L 111.60,141.71 L 115.20,145.19 L 118.80,148.39 L 122.40,151.36 L 126.00,154.12 L 129.60,156.70 L 133.20,159.12 L 136.80,161.41 L 140.40,163.57 L 144.00,165.62 L 147.60,167.57 L 151.20,169.43 L 154.80,171.21 L 158.40,172.92 L 162.00,174.55 L 165.60,176.12 L 169.20,177.63 L 172.80,179.08 L 176.40,180.49 L 180.00,181.84 L 183.60,183.15 L 187.20,184.42 L 190.80,185.65 L 194.40,186.85 L 198.00,188.01 L 201.60,189.13 L 205.20,190.23 L 208.80,191.30 L 212.40,192.34 L 216.00,193.35 L 219.60,194.34 L 223.20,195.30 L 226.80,196.24 L 230.40,197.16 L 234.00,198.06 L 237.60,198.94 L 241.20,199.80 L 244.80,200.64 L 248.40,201.47 L 252.00,202.27 L 255.60,203.07 L 259.20,203.84 L 262.80,204.60 L 266.40,205.35 L 270.00,206.09 L 273.60,206.81 L 277.20,207.52 L 280.80,208.21 L 284.40,208.89 L 288.00,209.57 L 291.60,210.23 L 295.20,210.88 L 298.80,211.52 L 302.40,212.15 L 306.00,212.77 L 309.60,213.38 L 313.20,213.98 L 316.80,214.57 L 320.40,215.16 L 324.00,215.73 L 327.60,216.30 L 331.20,216.86 L 334.80,217.41 L 338.40,217.96 L 342.00,218.49 L 345.60,219.02 L 349.20,219.55 L 352.80,220.06 L 356.40,220.57 L 360.00,221.07 L 363.60,221.57 L 367.20,222.06 L 370.80,222.55 L 374.40,223.03 L 378.00,223.50 L 381.60,223.97 L 385.20,224.43 L 388.80,224.89 L 392.40,225.34 L 396.00,225.79 L 399.60,226.23 L 403.20,226.66 L 406.80,227.10 L 410.40,227.52 L 414.00,227.95 L 417.60,228.37 L 421.20,228.78 L 424.80,229.19 L 428.40,229.60 L 432.00,230.00" fill="none" stroke="#2453db" stroke-width="2.3"/>
+
+  <circle cx="84.64" cy="96.02" r="3.8" fill="#c84b31"/>
+  <text x="94.6" y="100.0" font-size="10.5" fill="#c84b31">p = 0.035 → 损失 3.35（趋近 0 时急剧发散）</text>
+
+  <line x1="165.42" y1="176.04" x2="165.42" y2="230" stroke="#c84b31" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <circle cx="165.42" cy="176.04" r="4.2" fill="#c84b31"/>
+  <text x="175.4" y="170.0" font-size="11" fill="#c84b31" font-weight="600">当前真实类 p₂ = 0.260 → 损失 1.35</text>
+
+  <circle cx="325.94" cy="216.04" r="3.6" fill="#2453db"/>
+  <text x="325.9" y="198" font-size="10.5" fill="#2453db" text-anchor="middle">p = 0.705 → 0.35</text>
+
+  <circle cx="432.00" cy="230.00" r="4" fill="#1b7f5a"/>
+  <text x="434" y="218" font-size="10.5" fill="#1b7f5a" text-anchor="end">p = 1 → 0</text>
+
+  <text x="246" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">赋给真实类别的概率越接近 1 损失越小；漏判真实类别时受到重罚</text>
+
+  <rect x="488" y="16" width="452" height="272" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="714" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">对打分 z 的梯度 ∂ℓ/∂z = p − y（真实类别为第 2 类）</text>
+
+  <text x="504" y="66" font-size="11" fill="#68717e" font-weight="600">类别（预测 p / 标签 y）</text>
+  <text x="732.0" y="66" font-size="11" fill="#68717e" text-anchor="middle">梯度 0 轴（沿负梯度更新）</text>
+
+  <line x1="732.0" y1="76" x2="732.0" y2="230" stroke="#242c39" stroke-width="1.3"/>
+  <line x1="676.0" y1="76" x2="676.0" y2="230" stroke="#e6e9ef" stroke-width="1" stroke-dasharray="3 2"/>
+  <line x1="788.0" y1="76" x2="788.0" y2="230" stroke="#e6e9ef" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="676.0" y="245" font-size="10.5" fill="#68717e" text-anchor="middle">−0.5</text>
+  <text x="732.0" y="245" font-size="10.5" fill="#242c39" text-anchor="middle">0</text>
+  <text x="788.0" y="245" font-size="10.5" fill="#68717e" text-anchor="middle">+0.5</text>
+
+  <text x="504" y="102" font-size="11.5" fill="#242c39" font-weight="600">第 1 类（错误高分）</text>
+  <text x="504" y="118" font-size="10.5" fill="#68717e">p₁ = 0.705, y₁ = 0</text>
+  <rect x="732.00" y="92" width="79.00" height="24" rx="3" fill="#fde8e3" stroke="#c84b31" stroke-width="1.4"/>
+  <text x="817.0" y="108" font-size="10.5" fill="#c84b31" font-weight="600">+0.705（压低 z₁）</text>
+
+  <text x="504" y="156" font-size="11.5" fill="#1b7f5a" font-weight="600">第 2 类（真实类别）</text>
+  <text x="504" y="172" font-size="10.5" fill="#68717e">p₂ = 0.260, y₂ = 1</text>
+  <rect x="649.06" y="146" width="82.94" height="24" rx="3" fill="#e3f5ed" stroke="#1b7f5a" stroke-width="1.4"/>
+  <text x="740.0" y="162" font-size="10.5" fill="#1b7f5a" font-weight="600">−0.740（抬高 z₂）</text>
+
+  <text x="504" y="210" font-size="11.5" fill="#242c39" font-weight="600">第 3 类（错误低分）</text>
+  <text x="504" y="226" font-size="10.5" fill="#68717e">p₃ = 0.035, y₃ = 0</text>
+  <rect x="732.00" y="200" width="4.50" height="24" rx="2" fill="#fde8e3" stroke="#c84b31" stroke-width="1.4"/>
+  <text x="743.9" y="216" font-size="10.5" fill="#68717e">+0.035（微调压低 z₃）</text>
+
+  <text x="714" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">沿负梯度 −(p − y) 更新：抬高真实类打分，按抢占概率比例压低错误类</text>
+</svg>
