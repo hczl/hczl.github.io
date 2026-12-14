@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 304" width="960" height="304" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <rect width="960" height="304" fill="#ffffff"/>
+
+  <!-- Left panel: Binary Entropy Arch -->
+  <rect x="20" y="16" width="452" height="272" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="246" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">二值伯努利分布的香农熵 H(p)（单位：比特）</text>
+
+  <line x1="72" y1="230" x2="442" y2="230" stroke="#8b94a3" stroke-width="1.2"/>
+  <line x1="72" y1="230" x2="72" y2="60" stroke="#8b94a3" stroke-width="1.2"/>
+  <line x1="68" y1="158.7" x2="432" y2="158.7" stroke="#e6e9ef" stroke-width="1"/>
+  <text x="64" y="162.7" font-size="10.5" fill="#68717e" text-anchor="end">0.5</text>
+  <line x1="68" y1="87.4" x2="432" y2="87.4" stroke="#e6e9ef" stroke-width="1"/>
+  <text x="64" y="91.4" font-size="10.5" fill="#68717e" text-anchor="end">1.0</text>
+  <text x="64" y="233" font-size="10.5" fill="#68717e" text-anchor="end">0</text>
+
+  <text x="72.0" y="246" font-size="10.5" fill="#68717e" text-anchor="middle">0</text>
+  <text x="108.0" y="246" font-size="10.5" fill="#68717e" text-anchor="middle">0.1</text>
+  <text x="252.0" y="246" font-size="11" fill="#2453db" text-anchor="middle" font-weight="600">0.5</text>
+  <text x="396.0" y="246" font-size="10.5" fill="#68717e" text-anchor="middle">0.9</text>
+  <text x="432.0" y="246" font-size="10.5" fill="#68717e" text-anchor="middle">1.0 (p)</text>
+
+  <path d="M 72.00,230.00 L 75.60,218.48 L 79.20,209.83 L 82.80,202.28 L 86.40,195.45 L 90.00,189.16 L 93.60,183.30 L 97.20,177.82 L 100.80,172.65 L 104.40,167.76 L 108.00,163.12 L 111.60,158.71 L 115.20,154.51 L 118.80,150.50 L 122.40,146.68 L 126.00,143.03 L 129.60,139.54 L 133.20,136.21 L 136.80,133.02 L 140.40,129.96 L 144.00,127.05 L 147.60,124.26 L 151.20,121.59 L 154.80,119.05 L 158.40,116.62 L 162.00,114.30 L 165.60,112.10 L 169.20,110.00 L 172.80,108.01 L 176.40,106.11 L 180.00,104.32 L 183.60,102.63 L 187.20,101.03 L 190.80,99.52 L 194.40,98.11 L 198.00,96.79 L 201.60,95.57 L 205.20,94.43 L 208.80,93.37 L 212.40,92.41 L 216.00,91.53 L 219.60,90.74 L 223.20,90.04 L 226.80,89.41 L 230.40,88.88 L 234.00,88.42 L 237.60,88.05 L 241.20,87.76 L 244.80,87.56 L 248.40,87.43 L 252.00,87.39 L 255.60,87.43 L 259.20,87.56 L 262.80,87.76 L 266.40,88.05 L 270.00,88.42 L 273.60,88.88 L 277.20,89.41 L 280.80,90.04 L 284.40,90.74 L 288.00,91.53 L 291.60,92.41 L 295.20,93.37 L 298.80,94.43 L 302.40,95.57 L 306.00,96.79 L 309.60,98.11 L 313.20,99.52 L 316.80,101.03 L 320.40,102.63 L 324.00,104.32 L 327.60,106.11 L 331.20,108.01 L 334.80,110.00 L 338.40,112.10 L 342.00,114.30 L 345.60,116.62 L 349.20,119.05 L 352.80,121.59 L 356.40,124.26 L 360.00,127.05 L 363.60,129.96 L 367.20,133.02 L 370.80,136.21 L 374.40,139.54 L 378.00,143.03 L 381.60,146.68 L 385.20,150.50 L 388.80,154.51 L 392.40,158.71 L 396.00,163.12 L 399.60,167.76 L 403.20,172.65 L 406.80,177.82 L 410.40,183.30 L 414.00,189.16 L 417.60,195.45 L 421.20,202.28 L 424.80,209.83 L 428.40,218.48 L 432.00,230.00 Z" fill="#2453db" opacity="0.08"/>
+  <path d="M 72.00,230.00 L 75.60,218.48 L 79.20,209.83 L 82.80,202.28 L 86.40,195.45 L 90.00,189.16 L 93.60,183.30 L 97.20,177.82 L 100.80,172.65 L 104.40,167.76 L 108.00,163.12 L 111.60,158.71 L 115.20,154.51 L 118.80,150.50 L 122.40,146.68 L 126.00,143.03 L 129.60,139.54 L 133.20,136.21 L 136.80,133.02 L 140.40,129.96 L 144.00,127.05 L 147.60,124.26 L 151.20,121.59 L 154.80,119.05 L 158.40,116.62 L 162.00,114.30 L 165.60,112.10 L 169.20,110.00 L 172.80,108.01 L 176.40,106.11 L 180.00,104.32 L 183.60,102.63 L 187.20,101.03 L 190.80,99.52 L 194.40,98.11 L 198.00,96.79 L 201.60,95.57 L 205.20,94.43 L 208.80,93.37 L 212.40,92.41 L 216.00,91.53 L 219.60,90.74 L 223.20,90.04 L 226.80,89.41 L 230.40,88.88 L 234.00,88.42 L 237.60,88.05 L 241.20,87.76 L 244.80,87.56 L 248.40,87.43 L 252.00,87.39 L 255.60,87.43 L 259.20,87.56 L 262.80,87.76 L 266.40,88.05 L 270.00,88.42 L 273.60,88.88 L 277.20,89.41 L 280.80,90.04 L 284.40,90.74 L 288.00,91.53 L 291.60,92.41 L 295.20,93.37 L 298.80,94.43 L 302.40,95.57 L 306.00,96.79 L 309.60,98.11 L 313.20,99.52 L 316.80,101.03 L 320.40,102.63 L 324.00,104.32 L 327.60,106.11 L 331.20,108.01 L 334.80,110.00 L 338.40,112.10 L 342.00,114.30 L 345.60,116.62 L 349.20,119.05 L 352.80,121.59 L 356.40,124.26 L 360.00,127.05 L 363.60,129.96 L 367.20,133.02 L 370.80,136.21 L 374.40,139.54 L 378.00,143.03 L 381.60,146.68 L 385.20,150.50 L 388.80,154.51 L 392.40,158.71 L 396.00,163.12 L 399.60,167.76 L 403.20,172.65 L 406.80,177.82 L 410.40,183.30 L 414.00,189.16 L 417.60,195.45 L 421.20,202.28 L 424.80,209.83 L 428.40,218.48 L 432.00,230.00" fill="none" stroke="#2453db" stroke-width="2.3"/>
+
+  <!-- Peak at p=0.5 -->
+  <line x1="252.00" y1="87.39" x2="252.00" y2="230" stroke="#2453db" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <circle cx="252.00" cy="87.39" r="4.4" fill="#2453db"/>
+  <text x="252.0" y="76.4" font-size="11" fill="#2453db" text-anchor="middle" font-weight="600">p = 0.5 最难猜：1.0 比特（0.693 奈特）</text>
+
+  <!-- Asymmetric low-uncertainty points p=0.1 and p=0.9 -->
+  <circle cx="108.00" cy="163.12" r="3.6" fill="#c84b31"/>
+  <text x="116.0" y="167.1" font-size="10.5" fill="#c84b31">p = 0.1 → 0.469 比特</text>
+  <circle cx="396.00" cy="163.12" r="3.6" fill="#c84b31"/>
+
+  <!-- Deterministic endpoints -->
+  <circle cx="72.00" cy="230" r="3.6" fill="#1b7f5a"/>
+  <circle cx="432.00" cy="230" r="3.6" fill="#1b7f5a"/>
+  <text x="417.6" y="218" font-size="10.5" fill="#1b7f5a" text-anchor="end">结果确定时熵为 0</text>
+
+  <text x="246" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">概率越均匀，结果越难预测，熵越大；偏向单侧时熵迅速回落</text>
+
+  <!-- Right panel: 4-status optimal prefix coding -->
+  <rect x="488" y="16" width="452" height="272" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
+  <text x="714" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">四种状态的概率分布与最优二进制编码平均长度</text>
+
+  <!-- Top block: Uniform [1/4, 1/4, 1/4, 1/4] (width 384 from x=522 to 906) -->
+  <text x="522" y="66" font-size="11.5" fill="#242c39" font-weight="600">均匀分布 p⁽¹⁾ = [1/4, 1/4, 1/4, 1/4] → 香农熵 H = 2.00 比特</text>
+  <rect x="522" y="76" width="96" height="48" fill="#eef3fe" stroke="#2453db" stroke-width="1.2"/>
+  <text x="570" y="96" font-size="11" fill="#242c39" text-anchor="middle" font-weight="600">A (1/4)</text>
+  <text x="570" y="114" font-size="10.5" fill="#2453db" text-anchor="middle">码 00（2 位）</text>
+
+  <rect x="618" y="76" width="96" height="48" fill="#eef3fe" stroke="#2453db" stroke-width="1.2"/>
+  <text x="666" y="96" font-size="11" fill="#242c39" text-anchor="middle" font-weight="600">B (1/4)</text>
+  <text x="666" y="114" font-size="10.5" fill="#2453db" text-anchor="middle">码 01（2 位）</text>
+
+  <rect x="714" y="76" width="96" height="48" fill="#eef3fe" stroke="#2453db" stroke-width="1.2"/>
+  <text x="762" y="96" font-size="11" fill="#242c39" text-anchor="middle" font-weight="600">C (1/4)</text>
+  <text x="762" y="114" font-size="10.5" fill="#2453db" text-anchor="middle">码 10（2 位）</text>
+
+  <rect x="810" y="76" width="96" height="48" fill="#eef3fe" stroke="#2453db" stroke-width="1.2"/>
+  <text x="858" y="96" font-size="11" fill="#242c39" text-anchor="middle" font-weight="600">D (1/4)</text>
+  <text x="858" y="114" font-size="10.5" fill="#2453db" text-anchor="middle">码 11（2 位）</text>
+
+  <!-- Bottom block: Skewed [1/2, 1/4, 1/8, 1/8] (widths: 192, 96, 48, 48) -->
+  <text x="522" y="156" font-size="11.5" fill="#1b7f5a" font-weight="600">偏斜分布 p⁽²⁾ = [1/2, 1/4, 1/8, 1/8] → 香农熵 H = 1.75 比特</text>
+  <rect x="522" y="166" width="192" height="54" fill="#e3f5ed" stroke="#1b7f5a" stroke-width="1.3"/>
+  <text x="618" y="188" font-size="11.5" fill="#242c39" text-anchor="middle" font-weight="600">常见状态 A（概率 1/2）</text>
+  <text x="618" y="207" font-size="10.5" fill="#1b7f5a" text-anchor="middle" font-weight="600">短码 0（仅 1 位）</text>
+
+  <rect x="714" y="166" width="96" height="54" fill="#eef9f4" stroke="#1b7f5a" stroke-width="1.2"/>
+  <text x="762" y="188" font-size="11" fill="#242c39" text-anchor="middle" font-weight="600">B (1/4)</text>
+  <text x="762" y="207" font-size="10.5" fill="#1b7f5a" text-anchor="middle">码 10（2 位）</text>
+
+  <rect x="810" y="166" width="48" height="54" fill="#fde8e3" stroke="#c84b31" stroke-width="1.2"/>
+  <text x="834" y="187" font-size="10.5" fill="#242c39" text-anchor="middle" font-weight="600">C</text>
+  <text x="834" y="207" font-size="9.5" fill="#c84b31" text-anchor="middle">110(3)</text>
+
+  <rect x="858" y="166" width="48" height="54" fill="#fde8e3" stroke="#c84b31" stroke-width="1.2"/>
+  <text x="882" y="187" font-size="10.5" fill="#242c39" text-anchor="middle" font-weight="600">D</text>
+  <text x="882" y="207" font-size="9.5" fill="#c84b31" text-anchor="middle">111(3)</text>
+
+  <text x="714" y="244" font-size="11" fill="#242c39" text-anchor="middle">平均长度 = (1/2)×1 + (1/4)×2 + (1/8)×3 + (1/8)×3 = 1.75 比特</text>
+  <text x="714" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">高频结果分短码 −log₂ p，香农熵给出无损编码的理论最短平均位数</text>
+</svg>
