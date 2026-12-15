@@ -203,7 +203,7 @@ $$
 
 这里把正在训练的 $$\pi_\theta$$ 放在第一个位置、冻结的 $$\pi_{\mathrm{ref}}$$ 放在第二个位置（即关于参考分布的反向 KL），兼具两重好处：第一，按第八篇的[蒙特卡洛估计](/notes/math-08-expectation-variance-estimation/#蒙特卡洛估计与强化学习后训练中的均值基线减方差){: .ref }，直接对当前策略模型现场采出的回复 $$y \sim \pi_\theta$$ 求样本平均即可估算该项期望，参考模型只需对同一条回复前向算一次概率；第二，按前文[反向 KL](#前向-kl-与反向-kl-的非对称性) 的“避开零概率禁区 + 锁定单峰”特性，凡是参考模型 $$\pi_{\mathrm{ref}}$$ 认为不通顺的乱码（$$\pi_{\mathrm{ref}} \approx 0$$），$$\pi_\theta$$ 一旦踩进去就会遭到重罚，而在 $$\pi_{\mathrm{ref}}$$ 认为通顺的众多候选表达里，反向 KL 允许 $$\pi_\theta$$ 集中收缩到奖励最高的那一条推理路径上，不必迁就其它低分平庸回复。
 
-实际逐词元采样估算 $$D_{\mathrm{KL}}(\pi_\theta \parallel \pi_{\mathrm{ref}}) = \mathbb{E}_{x \sim \pi_\theta}\bigl[\log(\pi_\theta(x) / \pi_{\mathrm{ref}}(x))\bigr]$$ 时，还有一个精巧的方差优化。记单步采样词元 $$x_t \sim \pi_\theta$$ 处的参考与策略概率比值为标量 $$r_t = \pi_{\mathrm{ref}}(x_t \mid x_{<t}) / \pi_\theta(x_t \mid x_{<t})$$。如果直接拿单样本原始对数比 $$-\log r_t = \log(\pi_\theta / \pi_{\mathrm{ref}})$$ 当作单步 KL 罚分，每当采出的词元碰巧满足 $$\pi_\theta < \pi_{\mathrm{ref}}$$（即 $$r_t > 1$$）时，$$-\log r_t < 0$$ 会算出负的罚分（见下图 3 右侧红色虚线），既违背 KL 散度非负的性质，又带来较大的随机波动。
+实际逐词元采样估算 $$D_{\mathrm{KL}}(\pi_\theta \parallel \pi_{\mathrm{ref}}) = \mathbb{E}_{x \sim \pi_\theta}\bigl[\log(\pi_\theta(x) / \pi_{\mathrm{ref}}(x))\bigr]$$ 时，还有一个精巧的方差优化。记单步采样词元 $$x_t \sim \pi_\theta$$ 处的参考与策略概率比值为标量 $$r_t = \pi_{\mathrm{ref}}(x_t \mid x_{<t}) / \pi_\theta(x_t \mid x_{<t})$$。如果直接拿单样本原始对数比 $$-\log r_t = \log(\pi_\theta / \pi_{\mathrm{ref}})$$ 当作单步 KL 罚分，虽然它在期望上无偏（$$\mathbb{E}_{x_t \sim \pi_\theta}[-\log r_t] = D_{\mathrm{KL}}(\pi_\theta \parallel \pi_{\mathrm{ref}}) \ge 0$$），但每当单次采出的词元碰巧满足 $$\pi_\theta < \pi_{\mathrm{ref}}$$（即 $$r_t > 1$$）时，单步估计值 $$-\log r_t < 0$$ 会变成负数（见下图 3 右侧红色虚线），不仅在单步更新中反向充当“负罚分”，而且在 $$r_t = 1$$ 附近斜率为 $$-1 \ne 0$$，带来较大的抽样波动。
 
 GRPO 等算法改用添上修正项 $$(r_t - 1)$$ 的单样本估计器：
 
