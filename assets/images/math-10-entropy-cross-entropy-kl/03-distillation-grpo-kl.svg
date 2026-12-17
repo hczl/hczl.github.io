@@ -3,7 +3,7 @@
 
   <!-- Left panel: Hard one-hot vs Teacher soft target -->
   <rect x="20" y="16" width="452" height="272" rx="6" fill="#fafbfc" stroke="#dcdfe5" stroke-width="1"/>
-  <text x="246" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">知识蒸馏：硬独热标签 y 与教师软分布 p_T 的交叉熵对比</text>
+  <text x="246" y="39" font-size="13.5" fill="#242c39" text-anchor="middle" font-weight="600">知识蒸馏：硬独热标签 y 与教师软分布 p_T 对比</text>
 
   <!-- Legend -->
   <rect x="86" y="54" width="12" height="10" rx="1.5" fill="#dcdfe5" stroke="#68717e" stroke-width="1"/>
@@ -17,20 +17,17 @@
   <rect x="125" y="137.2" width="19" height="86.8" rx="2" fill="#2453db"/>
   <text x="134.5" y="132.2" font-size="10" fill="#2453db" text-anchor="middle" font-weight="600">0.62</text>
   <text x="122" y="244" font-size="11" fill="#242c39" text-anchor="middle">涟漪</text>
-  <rect x="186" y="222.0" width="19" height="2.0" rx="2" fill="#dcdfe5" stroke="#68717e" stroke-width="1.1"/>
-  <text x="195.5" y="217.0" font-size="9.5" fill="#68717e" text-anchor="middle">0</text>
+  <text x="195.5" y="219.0" font-size="9.5" fill="#68717e" text-anchor="middle">0</text>
   <rect x="211" y="184.8" width="19" height="39.2" rx="2" fill="#2453db"/>
   <text x="220.5" y="179.8" font-size="10" fill="#2453db" text-anchor="middle" font-weight="600">0.28</text>
   <text x="208" y="244" font-size="11" fill="#242c39" text-anchor="middle">波光</text>
-  <rect x="272" y="222.0" width="19" height="2.0" rx="2" fill="#dcdfe5" stroke="#68717e" stroke-width="1.1"/>
-  <text x="281.5" y="217.0" font-size="9.5" fill="#68717e" text-anchor="middle">0</text>
+  <text x="281.5" y="219.0" font-size="9.5" fill="#68717e" text-anchor="middle">0</text>
   <rect x="297" y="211.4" width="19" height="12.6" rx="2" fill="#2453db"/>
   <text x="306.5" y="206.4" font-size="10" fill="#2453db" text-anchor="middle" font-weight="600">0.09</text>
   <text x="294" y="244" font-size="11" fill="#242c39" text-anchor="middle">微澜</text>
-  <rect x="358" y="222.0" width="19" height="2.0" rx="2" fill="#dcdfe5" stroke="#68717e" stroke-width="1.1"/>
-  <text x="367.5" y="217.0" font-size="9.5" fill="#68717e" text-anchor="middle">0</text>
-  <rect x="383" y="221.5" width="19" height="2.5" rx="2" fill="#2453db"/>
-  <text x="392.5" y="216.5" font-size="10" fill="#2453db" text-anchor="middle" font-weight="600">0.01</text>
+  <text x="367.5" y="219.0" font-size="9.5" fill="#68717e" text-anchor="middle">0</text>
+  <rect x="383" y="222.6" width="19" height="1.4" fill="#2453db"/>
+  <text x="392.5" y="217.5" font-size="10" fill="#2453db" text-anchor="middle" font-weight="600">0.01</text>
   <text x="380" y="244" font-size="11" fill="#242c39" text-anchor="middle">砖块</text>
 
   <text x="246" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">最小化 H(p_T, q_S) 时，学生打分梯度仍为简洁的 q_S − p_T</text>
@@ -48,7 +45,7 @@
   <line x1="544" y1="218.0" x2="912" y2="218.0" stroke="#e6e9ef" stroke-width="1"/>
   <text x="540" y="222.0" font-size="10.5" fill="#68717e" text-anchor="end">−1</text>
 
-  <text x="678.0" y="246" font-size="11" fill="#1b7f5a" text-anchor="middle" font-weight="600">r = 1 (π_θ = π_ref)</text>
+  <text x="678.0" y="246" font-size="11" fill="#1b7f5a" text-anchor="middle" font-weight="600">r = 1（所采词元 π_θ = π_ref）</text>
   <text x="808.0" y="246" font-size="10.5" fill="#68717e" text-anchor="middle">2.0</text>
   <text x="905.5" y="246" font-size="10.5" fill="#68717e" text-anchor="end">r = π_ref / π_θ</text>
 
@@ -64,5 +61,5 @@
   <line x1="678.00" y1="158" x2="678.00" y2="230" stroke="#1b7f5a" stroke-width="1.3" stroke-dasharray="4 3"/>
   <circle cx="678.00" cy="158" r="4.4" fill="#1b7f5a"/>
 
-  <text x="714" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">加上期望为 0 的修正项 (r − 1) 后，逐个采样词元恒非负且方差更低</text>
+  <text x="714" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">同支撑在轨采样下修正项期望为 0，逐词元非负，两分布接近时减小波动</text>
 </svg>

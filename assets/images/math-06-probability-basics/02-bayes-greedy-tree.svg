@@ -42,7 +42,7 @@
 
   <!-- Lower branch: M^c (0.999) -->
   <path d="M 98 152 L 156 187" fill="none" stroke="#2453db" stroke-width="1.8" marker-end="url(#arr-blue)"/>
-  <text x="122" y="182" font-size="10.5" fill="#2453db" text-anchor="middle">0.999</text>
+  <text x="118" y="188" font-size="10.5" fill="#2453db" text-anchor="middle">0.999</text>
 
   <rect x="160" y="168" width="76" height="40" rx="5" fill="#ffffff" stroke="#2453db" stroke-width="1.5"/>
   <text x="198" y="186" font-size="12" fill="#2453db" text-anchor="middle" font-weight="600">正常 Mᶜ</text>
@@ -56,8 +56,8 @@
   <text x="379" y="198" font-size="11" fill="#2453db" text-anchor="middle">P(Mᶜ, +) = 0.01998</text>
 
   <!-- Muted non-alarm branch from M^c -->
-  <path d="M 236 196 L 296 218" fill="none" stroke="#8b94a3" stroke-width="1.1" stroke-dasharray="3 2.5" marker-end="url(#arr-gray)"/>
-  <text x="368" y="224" font-size="10.5" fill="#8b94a3" text-anchor="middle">正常放行 −：97902 条（0.97902）</text>
+  <path d="M 236 196 L 280 216" fill="none" stroke="#8b94a3" stroke-width="1.1" stroke-dasharray="3 2.5" marker-end="url(#arr-gray)"/>
+  <text x="372" y="229" font-size="10.5" fill="#8b94a3" text-anchor="middle">正常放行 −：97902 条（0.97902）</text>
 
   <!-- Summary box in left panel -->
   <rect x="34" y="240" width="422" height="46" rx="5" fill="#ffffff" stroke="#dcdfe5" stroke-width="1"/>
@@ -91,7 +91,7 @@
   <text x="832" y="97" font-size="11" fill="#68717e" text-anchor="middle">“约千”  0.55×0.33 = 0.1815</text>
 
   <path d="M 682 100 L 736 124" fill="none" stroke="#8b94a3" stroke-width="1.2" marker-end="url(#arr-gray)"/>
-  <text x="708" y="122" font-size="10" fill="#68717e" text-anchor="middle">0.33</text>
+  <text x="703" y="127" font-size="10" fill="#68717e" text-anchor="middle">0.33</text>
   <rect x="740" y="111" width="184" height="26" rx="4" fill="#ffffff" stroke="#dcdfe5" stroke-width="1"/>
   <text x="832" y="128" font-size="11" fill="#68717e" text-anchor="middle">“约万”  0.55×0.33 = 0.1815</text>
 
@@ -116,5 +116,5 @@
   <!-- Summary box in right panel -->
   <rect x="502" y="240" width="422" height="46" rx="5" fill="#ffffff" stroke="#dcdfe5" stroke-width="1"/>
   <text x="713" y="259" font-size="11.5" fill="#c84b31" text-anchor="middle">贪心解码在 t = 1 选 0.55 &gt; 0.45 剪掉“共”，最终拿到“约百”（0.187）</text>
-  <text x="713" y="278" font-size="12" fill="#2453db" text-anchor="middle" font-weight="600">全局最高联合概率为“共计”（0.405），束宽 K ≥ 2 的束搜索可保留</text>
+  <text x="713" y="278" font-size="12" fill="#2453db" text-anchor="middle" font-weight="600">本例全局最高联合概率为“共计”（0.405），束宽 K ≥ 2 的束搜索可保留</text>
 </svg>

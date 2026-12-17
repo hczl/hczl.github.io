@@ -96,39 +96,61 @@
     else ctx.rect(x, y, w, h);
   }
 
-  function drawGrowingCurve(ctx, p0, pc, p1, prog, color, width = 2.2, alpha = 0.92, showArrow = true) {
+  function findRectExitT(p0, pc, p1, rect, fromEnd = false) {
+    const pad = fromEnd ? 4.5 : 2.5;
+    const hw = rect.w / 2 + pad;
+    const hh = rect.h / 2 + pad;
+    const inside = (pt) => Math.abs(pt[0] - rect.x) <= hw && Math.abs(pt[1] - rect.y) <= hh;
+    if (!fromEnd) {
+      for (let k = 1; k <= 60; k++) {
+        const t = k / 60;
+        if (!inside(evalQuad(p0, pc, p1, t))) return Math.max(0, (k - 0.5) / 60);
+      }
+      return 0.12;
+    }
+    for (let k = 59; k >= 0; k--) {
+      const t = k / 60;
+      if (!inside(evalQuad(p0, pc, p1, t))) return Math.min(1, (k + 0.5) / 60);
+    }
+    return 0.88;
+  }
+
+  function drawSubQuadCurve(ctx, p0, pc, p1, t0, t1, prog, color, width = 2.2, alpha = 0.92) {
     const p = clamp(prog, 0, 1);
-    if (p <= 0.015 || alpha <= 0.02) return;
+    if (p <= 0.015 || alpha <= 0.02 || t1 <= t0 + 0.01) return null;
+    const tCur = lerp(t0, t1, p);
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.strokeStyle = color;
-    ctx.fillStyle = color;
     ctx.lineWidth = width;
     ctx.lineCap = 'round';
-
     const segs = 28;
     ctx.beginPath();
     for (let s = 0; s <= segs; s++) {
-      const t = (s / segs) * p;
+      const t = lerp(t0, tCur, s / segs);
       const [x, y] = evalQuad(p0, pc, p1, t);
       if (s === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    ctx.restore();
+    return { tip: evalQuad(p0, pc, p1, tCur), tan: evalQuadTangent(p0, pc, p1, tCur) };
+  }
 
-    if (showArrow) {
-      const tip = evalQuad(p0, pc, p1, p);
-      const tan = evalQuadTangent(p0, pc, p1, p);
-      const len = Math.hypot(tan[0], tan[1]) || 1;
-      const ux = tan[0] / len, uy = tan[1] / len;
-      const h = 7.5, w = 3.7;
-      ctx.beginPath();
-      ctx.moveTo(tip[0], tip[1]);
-      ctx.lineTo(tip[0] - ux * h - uy * w, tip[1] - uy * h + ux * w);
-      ctx.lineTo(tip[0] - ux * h + uy * w, tip[1] - uy * h - ux * w);
-      ctx.closePath();
-      ctx.fill();
-    }
+  function drawCurveArrowHead(ctx, tip, tan, color, alpha = 0.92) {
+    if (!tip || !tan || alpha <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = color;
+    const len = Math.hypot(tan[0], tan[1]) || 1;
+    const ux = tan[0] / len, uy = tan[1] / len;
+    const h = 7.5, w = 3.7;
+    ctx.beginPath();
+    ctx.moveTo(tip[0], tip[1]);
+    ctx.lineTo(tip[0] - ux * h - uy * w, tip[1] - uy * h + ux * w);
+    ctx.lineTo(tip[0] - ux * h + uy * w, tip[1] - uy * h - ux * w);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 
@@ -242,9 +264,9 @@
 
     // Fixed geometry of X (2x3), W (3x4), Y (2x4) — NEVER moves across steps!
     function computeFixedLayout(cw, ch) {
-      const compact = cw < 540;
-      const gap = compact ? 4 : 6;
-      const cellW = compact ? clamp((cw - 58) / 7.8, 36, 48) : clamp((cw - 108) / 11.4, 43, 54);
+      const compact = cw < 600;
+      const gap = compact ? (cw < 340 ? 3 : 4) : 6;
+      const cellW = compact ? clamp((cw - 42) / 7.8, 30, 48) : clamp((cw - 108) / 11.4, 43, 54);
       const cellH = compact ? 38 : 45;
 
       const makeGrid = (mx, my, rows, cols) => {
@@ -275,17 +297,17 @@
       if (compact) {
         const wX = Din * cellW + (Din - 1) * gap;
         const wW = Dout * cellW + (Dout - 1) * gap;
-        const midGap = 24;
+        const midGap = cw < 340 ? 14 : 22;
         const left = (cw - (wX + wW + midGap)) / 2;
         cX = makeGrid(left + wX / 2, 134, T, Din);
         cW = makeGrid(left + wX + midGap + wW / 2, 134, Din, Dout);
         cY = makeGrid(cw / 2, 298, T, Dout);
       } else {
-        const midY = ch * 0.56;
+        const midY = ch * 0.59;
         const wX = Din * cellW + (Din - 1) * gap;
         const wW = Dout * cellW + (Dout - 1) * gap;
         const wY = Dout * cellW + (Dout - 1) * gap;
-        const opGap = clamp((cw - 36 - (wX + wW + wY)) / 2, 24, 52);
+        const opGap = clamp((cw - 36 - (wX + wW + wY)) / 2, 22, 50);
         const tot = wX + wW + wY + opGap * 2;
         const left = (cw - tot) / 2;
         cX = makeGrid(left + wX / 2, midY, T, Din);
@@ -313,6 +335,7 @@
       let eqText = '';
       let descText = '';
       let resetFromPrevAct = false;
+      let hideOps = false;
 
       // Default every cell to unlit gray with standard forward symbol & value
       for (let r = 0; r < T; r++) for (let c = 0; c < Din; c++) {
@@ -376,10 +399,15 @@
         eqText = `∂Y₁${sub(j1)}/∂W${sub(i1)}${sub(j1)} = X₁${sub(i1)} = ${fmt(X[0][i])} ， ∂Y₂${sub(j1)}/∂W${sub(i1)}${sub(j1)} = X₂${sub(i1)} = ${fmt(X[1][i])}`;
         descText = `保留右侧连线，再从 W${sub(i1)}${sub(j1)} 向左连到 X 的第 ${i1} 列：样本 1（蓝线）里与 W${sub(i1)}${sub(j1)} 相乘的是 X₁${sub(i1)}，样本 2（橙线）里与它相乘的是 X₂${sub(i1)}。`;
       } else if (id === 's8_bwd_w') {
+        hideOps = true;
         titles = { X: `前向保存的 X (${T}×${Din})`, W: `权重梯度 ∇_W L (${Din}×${Dout})`, Y: `上游梯度 G_Y (${T}×${Dout})` };
         for (let r = 0; r < T; r++) for (let c = 0; c < Dout; c++) {
           cellSpec[`Y:${r}:${c}`].top = `G${sub(r + 1)}${sub(c + 1)}`;
           cellSpec[`Y:${r}:${c}`].bot = fmt(GY[r][c]);
+        }
+        for (let r = 0; r < Din; r++) for (let c = 0; c < Dout; c++) {
+          cellSpec[`W:${r}:${c}`].top = `(∇W)${sub(r + 1)}${sub(c + 1)}`;
+          cellSpec[`W:${r}:${c}`].bot = fmt(GW[r][c]);
         }
         cellSpec[`W:${i}:${j}`] = { style: COL_GRAD, timing: 'merge', prevStyle: COL_FOCUS, ring: true, top: `(∇W)${sub(i1)}${sub(j1)}`, bot: fmt(GW[i][j]) };
         for (let r = 0; r < T; r++) {
@@ -392,49 +420,56 @@
         const sym = Array.from({ length: T }, (_, r) => `X${sub(r + 1)}${sub(i1)}·G${sub(r + 1)}${sub(j1)}`).join(' + ');
         const num = Array.from({ length: T }, (_, r) => `${paren(X[r][i])}·${paren(GY[r][j])}`).join(' + ');
         eqText = `(∇_W L)${sub(i1)}${sub(j1)} = ${sym} = ${num} = ${fmt(GW[i][j])}  （即 Xᵀ 第 ${i1} 行 · G_Y 第 ${j1} 列）`;
-        descText = `反向求导：右侧换为上游传回的梯度 G_Y，蓝、橙两条支路各自把 Gₜ${sub(j1)} 与乘数 Xₜ${sub(i1)} 相乘，脉冲沿原线汇合进 W${sub(i1)}${sub(j1)} 相加——把 X 第 ${i1} 列转成行，就写成矩阵乘法 (Xᵀ G_Y)${sub(i1)}${sub(j1)}。`;
+        descText = `反向求导：右侧换为上游梯度 G_Y，中间为权重梯度矩阵 ∇_W L = Xᵀ G_Y。蓝、橙两条支路各自把 Gₜ${sub(j1)} 与乘数 Xₜ${sub(i1)} 相乘并汇合进 (∇W)${sub(i1)}${sub(j1)} 相加，把 X 第 ${i1} 列转置成行即写成 (Xᵀ G_Y)${sub(i1)}${sub(j1)}。`;
       } else if (id === 's9_lit_x') {
         resetFromPrevAct = prevStep === 7;
         cellSpec[`X:${t}:${i}`] = { style: COL_FOCUS, timing: resetFromPrevAct ? 'reset_then_self' : 'self', ring: true, top: `X${sub(t1)}${sub(i1)}`, bot: fmt(X[t][i]) };
-        eqText = `锁定单个输入格 X${sub(t1)}${sub(i1)} = ${fmt(X[t][i])} ，追查它在前向里影响了 Y 的哪些格子`;
-        descText = `最后用完全相同的办法求传给前一层的输入梯度：全图褪回灰色，在左侧 X 中单独点亮 X${sub(t1)}${sub(i1)}（点击 X 中任意格可切换）。`;
+        eqText = `锁定单个输入格 X${sub(t1)}${sub(i1)} = ${fmt(X[t][i])} ，追查它在前向结构里参与计算 Y 的哪些格子`;
+        descText = `最后用同样办法求传给前一层的输入梯度：全图褪回灰色，在左侧 X 中单独点亮 X${sub(t1)}${sub(i1)}（点击 X 中任意格可切换）。`;
       } else if (id === 's10_line_x_y') {
         cellSpec[`X:${t}:${i}`] = { style: COL_FOCUS, timing: 'already', ring: true, top: `X${sub(t1)}${sub(i1)}`, bot: fmt(X[t][i]) };
         for (let q = 0; q < Dout; q++) {
           cellSpec[`Y:${t}:${q}`] = { style: PALETTE[q], timing: 'arrive', ring: false, top: `Y${sub(t1)}${sub(q + 1)}`, bot: fmt(Y[t][q]) };
-          lines.push({ from: ['X', t, i], to: ['Y', t, q], colorHex: PALETTE[q].hex, state: 'grow', archOverW: true, archIdx: q });
+          lines.push({ from: ['X', t, i], to: ['Y', t, q], colorHex: PALETTE[q].hex, state: 'grow', archOverW: true, archIdx: q, dim: W[i][q] === 0 });
         }
-        eqText = `受 X${sub(t1)}${sub(i1)} 影响的输出只有第 ${t1} 行：Y${sub(t1)}₁～Y${sub(t1)}₄ （其他样本行全灰，偏导为 0）`;
-        descText = `从 X${sub(t1)}${sub(i1)} 连线到 Y：线性层在不同样本之间互不掺杂，X${sub(t1)}${sub(i1)} 只参与计算同一行（第 ${t1} 行）的全部 ${Dout} 个输出格，另一行样本保持全灰。`;
+        eqText = `与 X${sub(t1)}${sub(i1)} 同行相连的候选输出为第 ${t1} 行：Y${sub(t1)}₁～Y${sub(t1)}₄ （其他样本行偏导恒为 0）`;
+        descText = `从 X${sub(t1)}${sub(i1)} 连线到 Y：线性层在不同样本行之间互不掺杂，X${sub(t1)}${sub(i1)} 只进入同一行（第 ${t1} 行）的 ${Dout} 个输出求和式（若某列配对权重为 0，对应支路实际偏导也为 0）。`;
       } else if (id === 's11_line_x_w') {
         cellSpec[`X:${t}:${i}`] = { style: COL_FOCUS, timing: 'already', ring: true, top: `X${sub(t1)}${sub(i1)}`, bot: fmt(X[t][i]) };
         for (let q = 0; q < Dout; q++) {
+          const isZero = W[i][q] === 0;
           cellSpec[`Y:${t}:${q}`] = { style: PALETTE[q], timing: 'already', ring: false, top: `Y${sub(t1)}${sub(q + 1)}`, bot: `×W${sub(i1)}${sub(q + 1)}` };
-          lines.push({ from: ['X', t, i], to: ['Y', t, q], colorHex: PALETTE[q].hex, state: 'existing', archOverW: true, archIdx: q });
+          lines.push({ from: ['X', t, i], to: ['Y', t, q], colorHex: PALETTE[q].hex, state: 'existing', archOverW: true, archIdx: q, dim: isZero });
           cellSpec[`W:${i}:${q}`] = { style: PALETTE[q], timing: 'arrive', ring: false, top: `W${sub(i1)}${sub(q + 1)}`, bot: fmt(W[i][q]) };
-          lines.push({ from: ['Y', t, q], to: ['W', i, q], colorHex: PALETTE[q].hex, state: 'grow', bend: (q - 1.5) * 14 });
+          lines.push({ from: ['Y', t, q], to: ['W', i, q], colorHex: PALETTE[q].hex, state: 'grow', bend: (q - 1.5) * 14, dim: isZero });
         }
         eqText = W[i].map((v, q) => `∂Y${sub(t1)}${sub(q + 1)}/∂X${sub(t1)}${sub(i1)}=W${sub(i1)}${sub(q + 1)}=${fmt(v)}`).join(' ， ');
-        descText = `保留上一拍连线，再把这 4 个输出格连到中间 W 的第 ${i1} 行（W${sub(i1)}₁～W${sub(i1)}₄）并点亮：它们正是 X${sub(t1)}${sub(i1)} 通往这 4 个输出格各自的乘数权重。`;
+        descText = `保留上一拍连线，再把这 4 个候选输出格连到中间 W 的第 ${i1} 行（W${sub(i1)}₁～W${sub(i1)}₄）并点亮：它们是 X${sub(t1)}${sub(i1)} 通往各列输出的乘数权重（权重为 0 的支路以浅线标示，梯度贡献为 0）。`;
       } else {
+        hideOps = true;
         titles = { X: `输入梯度 ∇_X L (${T}×${Din})`, W: `权重 W (${Din}×${Dout})`, Y: `上游梯度 G_Y (${T}×${Dout})` };
         for (let r = 0; r < T; r++) for (let c = 0; c < Dout; c++) {
           cellSpec[`Y:${r}:${c}`].top = `G${sub(r + 1)}${sub(c + 1)}`;
           cellSpec[`Y:${r}:${c}`].bot = fmt(GY[r][c]);
         }
+        for (let r = 0; r < T; r++) for (let c = 0; c < Din; c++) {
+          cellSpec[`X:${r}:${c}`].top = `(∇X)${sub(r + 1)}${sub(c + 1)}`;
+          cellSpec[`X:${r}:${c}`].bot = fmt(GX[r][c]);
+        }
         cellSpec[`X:${t}:${i}`] = { style: COL_GRAD, timing: 'merge', prevStyle: COL_FOCUS, ring: true, top: `(∇X)${sub(t1)}${sub(i1)}`, bot: fmt(GX[t][i]) };
         for (let q = 0; q < Dout; q++) {
+          const isZero = W[i][q] === 0;
           cellSpec[`Y:${t}:${q}`] = { style: PALETTE[q], timing: 'already', ring: false, top: `G${sub(t1)}${sub(q + 1)}`, bot: fmt(GY[t][q]) };
           cellSpec[`W:${i}:${q}`] = { style: PALETTE[q], timing: 'already', ring: false, top: `W${sub(i1)}${sub(q + 1)}`, bot: fmt(W[i][q]) };
-          lines.push({ from: ['Y', t, q], to: ['W', i, q], colorHex: PALETTE[q].hex, state: 'pulse_bwd', bend: (q - 1.5) * 14 });
-          lines.push({ from: ['W', i, q], to: ['X', t, i], colorHex: PALETTE[q].hex, state: 'pulse_bwd', bend: (q - 1.5) * 16 });
+          lines.push({ from: ['Y', t, q], to: ['W', i, q], colorHex: PALETTE[q].hex, state: 'pulse_bwd', bend: (q - 1.5) * 14, dim: isZero });
+          lines.push({ from: ['W', i, q], to: ['X', t, i], colorHex: PALETTE[q].hex, state: 'pulse_bwd', bend: (q - 1.5) * 16, dim: isZero });
         }
         const num = Array.from({ length: Dout }, (_, q) => `${paren(GY[t][q])}·${paren(W[i][q])}`).join(' + ');
         eqText = `(∇_X L)${sub(t1)}${sub(i1)} = ${num} = ${fmt(GX[t][i])}  （即 G_Y 第 ${t1} 行 · Wᵀ 第 ${i1} 列）`;
-        descText = `反向求导：G_Y 第 ${t1} 行的 4 个梯度分别乘上 W 第 ${i1} 行对应权重，脉冲沿 4 条支路反向汇合进 X${sub(t1)}${sub(i1)} 相加——把 W 第 ${i1} 行转成列，就写成矩阵乘法 (G_Y Wᵀ)${sub(t1)}${sub(i1)}。`;
+        descText = `反向求导：左侧显示完整输入梯度矩阵 ∇_X L = G_Y Wᵀ。G_Y 第 ${t1} 行的 4 个梯度分别乘上 W 第 ${i1} 行对应权重，沿各支路反向汇合进 (∇X)${sub(t1)}${sub(i1)} 相加，把 W 第 ${i1} 行转置成列即写成 (G_Y Wᵀ)${sub(t1)}${sub(i1)}。`;
       }
 
-      return { cellSpec, lines, titles, eqText, descText };
+      return { cellSpec, lines, titles, eqText, descText, hideOps };
     }
 
     let lastHitBoxes = [];
@@ -526,22 +561,82 @@
         ctx.restore();
       });
 
-      // Draw operators between fixed matrices
-      layout.ops.forEach((op) => {
-        ctx.save();
-        ctx.font = '700 17px ui-monospace, SFMono-Regular, Menlo, sans-serif';
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(op.text, op.x, op.y);
-        ctx.restore();
-      });
+      // Draw operators between fixed matrices only on forward/trace steps (hide on backward steps 8 & 12!)
+      if (!specCache.hideOps) {
+        layout.ops.forEach((op) => {
+          ctx.save();
+          ctx.font = '700 17px ui-monospace, SFMono-Regular, Menlo, sans-serif';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(op.text, op.x, op.y);
+          ctx.restore();
+        });
+      }
 
       // Helper to look up cell geometry
       const getGeom = (m, r, c) => layout[m].cells[r][c];
+      const computeCurveGeom = (ln) => {
+        const g0 = getGeom(ln.from[0], ln.from[1], ln.from[2]);
+        const g1 = getGeom(ln.to[0], ln.to[1], ln.to[2]);
+        const p0 = [g0.x, g0.y];
+        const p1 = [g1.x, g1.y];
+        let pc;
+        if (ln.archOverW && !layout.compact) {
+          const topClearY = Math.min(layout.X.by0, layout.W.by0, layout.Y.by0) - 32 - (ln.archIdx || 0) * 6;
+          pc = [(p0[0] + p1[0]) / 2, Math.max(16, topClearY)];
+        } else {
+          const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+          const dist = Math.hypot(dx, dy) || 1;
+          pc = [(p0[0] + p1[0]) / 2 + (-dy / dist) * (ln.bend || 0), (p0[1] + p1[1]) / 2 + (dx / dist) * (ln.bend || 0)];
+        }
+        const t0 = findRectExitT(p0, pc, p1, g0, false);
+        const t1 = findRectExitT(p0, pc, p1, g1, true);
+        return { p0, pc, p1, t0, t1 };
+      };
 
-      // Draw connection lines BEFORE cells? Actually drawing lines AFTER cell boxes (trimmed to cell borders) keeps lines crisp and visible!
-      // First draw all cells with exact timing ("off" = gray, "already" = 1, "self" = 0->1, "arrive" = stays gray until line arrives at 0.55->0.98!)
+      // 1) Draw connection curve bodies BEFORE opaque cells so intermediate cells & text are never crossed!
+      const pendingHeads = [];
+      const pendingPulses = [];
+      const phaseBase = (now * 0.00065 * speeds[speedIdx]) % 1;
+
+      if ((cur === 0 || cur === 4 || cur === 8) && prevSpecCache && prog < 0.36) {
+        const fadeA = 1 - easeInOut(smoothstep(0.0, 0.36, prog));
+        prevSpecCache.lines.forEach((ln) => {
+          const cg = computeCurveGeom(ln);
+          const mul = ln.dim ? 0.42 : 1;
+          const head = drawSubQuadCurve(ctx, cg.p0, cg.pc, cg.p1, cg.t0, cg.t1, 1, ln.colorHex, 2.0, 0.78 * fadeA * mul);
+          if (head) pendingHeads.push({ ...head, color: ln.colorHex, alpha: 0.78 * fadeA * mul });
+        });
+      }
+
+      specCache.lines.forEach((ln, idx) => {
+        const cg = computeCurveGeom(ln);
+        const mul = ln.dim ? 0.42 : 1;
+        if (ln.state === 'existing') {
+          const head = drawSubQuadCurve(ctx, cg.p0, cg.pc, cg.p1, cg.t0, cg.t1, 1, ln.colorHex, 2.0, 0.78 * mul);
+          if (head) pendingHeads.push({ ...head, color: ln.colorHex, alpha: 0.78 * mul });
+        } else if (ln.state === 'grow') {
+          const lineP = easeInOut(smoothstep(0.02, 0.68, prog));
+          const head = drawSubQuadCurve(ctx, cg.p0, cg.pc, cg.p1, cg.t0, cg.t1, lineP, ln.colorHex, 2.3, 0.94 * mul);
+          if (head) pendingHeads.push({ ...head, color: ln.colorHex, alpha: 0.94 * mul });
+        } else if (ln.state === 'pulse_bwd') {
+          const head = drawSubQuadCurve(ctx, cg.p0, cg.pc, cg.p1, cg.t0, cg.t1, 1, ln.colorHex, 2.2, 0.86 * mul);
+          if (head) pendingHeads.push({ ...head, color: ln.colorHex, alpha: 0.86 * mul });
+          if (!ln.dim) {
+            const uWave = prog < 0.98
+              ? clamp(prog / 0.76, 0, 1)
+              : (reduce ? 0.5 : (phaseBase + idx * 0.19) % 1);
+            if (!reduce || prog < 0.98) {
+              const tPulse = lerp(cg.t0, cg.t1, uWave);
+              const [px, py] = evalQuad(cg.p0, cg.pc, cg.p1, tPulse);
+              pendingPulses.push({ px, py, hex: ln.colorHex, alpha: Math.sin(Math.PI * clamp(uWave, 0.05, 0.95)) });
+            }
+          }
+        }
+      });
+
+      // 2) Draw opaque matrix cells & crisp cell text
       lastHitBoxes = [];
       let activeRing = null;
 
@@ -578,7 +673,11 @@
               lit = easeInOut(smoothstep(0.52, 0.96, prog));
             }
 
-            const fill = lerpArr(fromCol.fill, toCol.fill, lit);
+            // Use higher minimum opacity for gray cells so background lines never muddy cell labels
+            const baseGrayFill = [20, 28, 44, 0.92];
+            const effFromFill = fromCol === COL_GRAY ? baseGrayFill : fromCol.fill;
+            const effToFill = toCol === COL_GRAY ? baseGrayFill : toCol.fill;
+            const fill = lerpArr(effFromFill, effToFill, lit);
             const stroke = lerpArr(fromCol.stroke, toCol.stroke, lit);
             const isHover = hoverKey === key;
 
@@ -595,7 +694,7 @@
             const txtStyle = fadingToGray ? (showLitText ? fromCol : toCol) : (showLitText ? toCol : fromCol);
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.font = `600 ${compactCell ? 10 : 11.5}px ui-monospace, SFMono-Regular, Menlo, sans-serif`;
+            ctx.font = `600 ${compactCell ? 9.5 : 11}px ui-monospace, SFMono-Regular, Menlo, sans-serif`;
             ctx.fillStyle = txtStyle.top;
             ctx.fillText(sp.top, g.x, g.y - g.h * 0.19);
 
@@ -616,7 +715,7 @@
       drawMatrixCells('W', Din, Dout);
       drawMatrixCells('Y', T, Dout);
 
-      // Draw focus glow ring
+      // 3) Draw focus glow ring, outer-border arrowheads & traveling pulses
       if (activeRing && activeRing.alpha > 0.03) {
         ctx.save();
         ctx.globalAlpha = activeRing.alpha;
@@ -628,68 +727,8 @@
         ctx.stroke();
         ctx.restore();
       }
-
-      // Fade out previous act's lines smoothly when resetting to gray (cur === 0, 4, 8)
-      if ((cur === 0 || cur === 4 || cur === 8) && prevSpecCache && prog < 0.36) {
-        const fadeA = 1 - easeInOut(smoothstep(0.0, 0.36, prog));
-        prevSpecCache.lines.forEach((ln) => {
-          const g0 = getGeom(ln.from[0], ln.from[1], ln.from[2]);
-          const g1 = getGeom(ln.to[0], ln.to[1], ln.to[2]);
-          const p0 = [g0.x, g0.y], p1 = [g1.x, g1.y];
-          let pc;
-          if (ln.archOverW && !layout.compact) {
-            const topClearY = Math.min(layout.W.by0, layout.Y.by0) - 34 - (ln.archIdx || 0) * 6;
-            pc = [(p0[0] + p1[0]) / 2, Math.max(26, topClearY)];
-          } else {
-            const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dist = Math.hypot(dx, dy) || 1;
-            pc = [(p0[0] + p1[0]) / 2 + (-dy / dist) * (ln.bend || 0), (p0[1] + p1[1]) / 2 + (dx / dist) * (ln.bend || 0)];
-          }
-          drawGrowingCurve(ctx, evalQuad(p0, pc, p1, 0.14), pc, evalQuad(p0, pc, p1, 0.86), 1, ln.colorHex, 2.0, 0.78 * fadeA, true);
-        });
-      }
-
-      // Draw causal / gradient connection lines & flowing pulses
-      const phaseBase = (now * 0.00065 * speeds[speedIdx]) % 1;
-      specCache.lines.forEach((ln, idx) => {
-        const g0 = getGeom(ln.from[0], ln.from[1], ln.from[2]);
-        const g1 = getGeom(ln.to[0], ln.to[1], ln.to[2]);
-        const p0 = [g0.x, g0.y];
-        const p1 = [g1.x, g1.y];
-
-        let pc;
-        if (ln.archOverW && !layout.compact) {
-          // Smooth arch cleanly above W's header so it never cuts across middle gray cells!
-          const topClearY = Math.min(layout.W.by0, layout.Y.by0) - 34 - (ln.archIdx || 0) * 6;
-          pc = [(p0[0] + p1[0]) / 2, Math.max(26, topClearY)];
-        } else {
-          const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
-          const dist = Math.hypot(dx, dy) || 1;
-          const nx = -dy / dist, ny = dx / dist;
-          pc = [(p0[0] + p1[0]) / 2 + nx * (ln.bend || 0), (p0[1] + p1[1]) / 2 + ny * (ln.bend || 0)];
-        }
-
-        // Trim endpoints to just outside cell borders
-        const startPt = evalQuad(p0, pc, p1, 0.14);
-        const endPt = evalQuad(p0, pc, p1, 0.86);
-
-        if (ln.state === 'existing') {
-          drawGrowingCurve(ctx, startPt, pc, endPt, 1, ln.colorHex, 2.0, 0.78, true);
-        } else if (ln.state === 'grow') {
-          // Grow smoothly during prog 0.0 -> 0.68 so arrival at 0.68 triggers cell lighting!
-          const lineP = easeInOut(smoothstep(0.02, 0.68, prog));
-          drawGrowingCurve(ctx, startPt, pc, endPt, lineP, ln.colorHex, 2.3, 0.94, true);
-        } else if (ln.state === 'pulse_bwd') {
-          drawGrowingCurve(ctx, startPt, pc, endPt, 1, ln.colorHex, 2.2, 0.86, true);
-          // First wave travels deterministically along prog 0 -> 0.75; then continuous gentle pulses
-          const uWave = prog < 0.98
-            ? clamp(prog / 0.76, 0, 1)
-            : (reduce ? 0.5 : (phaseBase + idx * 0.19) % 1);
-          if (!reduce || prog < 0.98) {
-            const [px, py] = evalQuad(startPt, pc, endPt, uWave);
-            drawPulse(ctx, px, py, ln.colorHex, Math.sin(Math.PI * clamp(uWave, 0.05, 0.95)));
-          }
-        }
-      });
+      pendingHeads.forEach((h) => drawCurveArrowHead(ctx, h.tip, h.tan, h.color, h.alpha));
+      pendingPulses.forEach((pl) => drawPulse(ctx, pl.px, pl.py, pl.hex, pl.alpha));
     }
 
     // RAF loop (runs during transitions or pulse steps 8 & 12)

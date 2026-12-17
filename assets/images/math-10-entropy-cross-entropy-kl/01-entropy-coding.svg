@@ -80,5 +80,5 @@
   <text x="882" y="207" font-size="9.5" fill="#c84b31" text-anchor="middle">111(3)</text>
 
   <text x="714" y="244" font-size="11" fill="#242c39" text-anchor="middle">平均长度 = (1/2)×1 + (1/4)×2 + (1/8)×3 + (1/8)×3 = 1.75 比特</text>
-  <text x="714" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">高频结果分短码 −log₂ p，香农熵给出无损编码的理论最短平均位数</text>
+  <text x="714" y="273" font-size="11.5" fill="#68717e" text-anchor="middle">高频结果分短码，香农熵给出无损前缀码的理论平均码长下界（本例恰好达到下界）</text>
 </svg>

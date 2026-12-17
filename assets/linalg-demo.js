@@ -35,6 +35,10 @@
     const z = Math.abs(v) < 0.005 ? 0 : v;
     return z.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
   };
+  const fmtEq = (v) => {
+    const s = fmt(v);
+    return `${Math.abs(v - parseFloat(s)) < 1e-4 ? '=' : '≈'} ${s}`;
+  };
 
   function drawArrow2D(ctx, x0, y0, x1, y1, color, width = 2.4, head = 9, dashed = false, alpha = 1) {
     if (alpha <= 0.01) return;
@@ -86,16 +90,32 @@
     ctx.restore();
   }
 
-  function drawPillLabel(ctx, x, y, text, color, align = 'left', alpha = 1) {
-    if (alpha <= 0.01 || !text) return;
+  function drawPillLabel(ctx, x, y, text, color, align = 'left', alpha = 1, avoidRects = null) {
+    if (alpha <= 0.01 || !text) return null;
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.font = '600 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", sans-serif';
     const padX = 6;
     const w = ctx.measureText(text).width + padX * 2;
     const h = 20;
-    const rx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-    const ry = y - h / 2;
+    const tr = ctx.getTransform();
+    const cw = ctx.canvas.clientWidth || (ctx.canvas.width / (tr.a || 1)) || 640;
+    const ch = ctx.canvas.clientHeight || (ctx.canvas.height / (tr.d || 1)) || 360;
+    let rx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    let ry = y - h / 2;
+    rx = clamp(rx, 6, Math.max(6, cw - w - 6));
+    ry = clamp(ry, 6, Math.max(6, ch - h - 6));
+    if (avoidRects && avoidRects.length) {
+      const overlaps = (ty) => avoidRects.some((r) => (
+        r && rx < r.rx + r.w + 4 && rx + w + 4 > r.rx && ty < r.ry + r.h + 3 && ty + h + 3 > r.ry
+      ));
+      if (overlaps(ry)) {
+        const up = clamp(ry - 23, 6, Math.max(6, ch - h - 6));
+        const dn = clamp(ry + 23, 6, Math.max(6, ch - h - 6));
+        if (!overlaps(dn)) ry = dn;
+        else if (!overlaps(up)) ry = up;
+      }
+    }
     ctx.fillStyle = 'rgba(13, 19, 33, 0.82)';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(rx, ry, w, h, 4);
@@ -104,8 +124,11 @@
     ctx.fillStyle = color;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillText(text, rx + padX, y + 0.5);
+    ctx.fillText(text, rx + padX, ry + h / 2 + 0.5);
     ctx.restore();
+    const box = { rx, ry, w, h };
+    if (avoidRects) avoidRects.push(box);
+    return box;
   }
 
   const evalStepMat2D = (mat, rot90, prog) => {
@@ -218,22 +241,30 @@
       ctx.restore();
 
       const maxR = Math.hypot(W, H);
+      const pillBoxes = [];
+      const isMidStep = p > 0.015 && p < 0.985;
 
       // 4. Outgoing & current eigenvector span lines + arrows (smoothly cross-faded)
-      const renderEigenSet = (list, alpha) => {
+      const renderEigenSet = (list, alpha, liveMid) => {
         if (alpha <= 0.01) return;
-        list.forEach(([vx, vy, , label, color]) => {
+        list.forEach(([vx, vy, lam, label, color], idx) => {
           drawSpanLine(ctx, cx, cy, vx, vy, maxR, color, 0.55 * alpha);
           const [ex, ey] = applyM(vx, vy);
           const [epx, epy] = toScreen(ex, ey);
           drawArrow2D(ctx, cx, cy, epx, epy, color, 2.7, 9.5, false, alpha);
           const off = 14;
           const norm = Math.hypot(ex, ey) || 1;
-          drawPillLabel(ctx, epx + (ex / norm) * off, epy - (ey / norm) * off, label, color, ex >= 0 ? 'left' : 'right', alpha);
+          let dispLabel = label;
+          if (liveMid && lam != null) {
+            const curScale = 1 + p * (lam - 1);
+            const sym = curMatName === 'B' ? `s${idx + 1}` : `q${idx + 1}`;
+            dispLabel = `${curMatName}(t)${sym} = ${fmt(curScale)}${sym}`;
+          }
+          drawPillLabel(ctx, epx + (ex / norm) * off, epy - (ey / norm) * off, dispLabel, color, ex >= 0 ? 'left' : 'right', alpha, pillBoxes);
         });
       };
-      renderEigenSet(prevEigens, prevEigenAlpha);
-      renderEigenSet(curEigens, curEigenAlpha);
+      renderEigenSet(prevEigens, prevEigenAlpha, false);
+      renderEigenSet(curEigens, curEigenAlpha, isMidStep);
 
       // 4b. Optional orthogonal SVD input->output pair with right-angle marker (bridge to SVD)
       if (svdPair && svdAlpha > 0.01 && svdPair.length === 2) {
@@ -242,9 +273,9 @@
         const [u2x, u2y] = applyM(a2[0], a2[1]);
         const n1 = Math.hypot(u1x, u1y) || 1;
         const n2 = Math.hypot(u2x, u2y) || 1;
-        // Right-angle marker at origin if vectors remain nearly orthogonal
+        // Right-angle marker at origin only when vectors are genuinely orthogonal
         const cos12 = Math.abs((u1x * u2x + u1y * u2y) / (n1 * n2));
-        if (cos12 < 0.12) {
+        if (cos12 < 1e-3) {
           const r = 0.24;
           const e1x = (u1x / n1) * r, e1y = (u1y / n1) * r;
           const e2x = (u2x / n2) * r, e2y = (u2y / n2) * r;
@@ -262,12 +293,13 @@
           ctx.stroke();
           ctx.restore();
         }
-        [a1, a2].forEach(([vx, vy, lbl, col]) => {
+        [a1, a2].forEach(([vx, vy, lbl, col], idx) => {
           const [tx, ty] = applyM(vx, vy);
           const [spx, spy] = toScreen(tx, ty);
           drawArrow2D(ctx, cx, cy, spx, spy, col, 2.8, 9.5, false, svdAlpha);
           const nm = Math.hypot(tx, ty) || 1;
-          drawPillLabel(ctx, spx + (tx / nm) * 14, spy - (ty / nm) * 14, lbl, col, tx >= 0 ? 'left' : 'right', svdAlpha);
+          const svdLbl = isMidStep ? `${curMatName}(t)v${idx + 1}（长 ${fmt(nm)}）` : lbl;
+          drawPillLabel(ctx, spx + (tx / nm) * 14, spy - (ty / nm) * 14, svdLbl, col, tx >= 0 ? 'left' : 'right', svdAlpha, pillBoxes);
         });
       }
 
@@ -337,9 +369,10 @@
       }
       ctx.restore();
 
+      const matDisp = isMidStep ? `${curMatName}(t)` : curMatName;
       drawPillLabel(ctx, ox + (outX >= 0 ? 10 : -10), oy - (outY >= 0 ? 12 : -12),
-        distFromI < 0.04 ? `x = [${fmt(px0)}, ${fmt(py0)}]ᵀ` : `${curMatName}x = [${fmt(outX)}, ${fmt(outY)}]ᵀ`,
-        '#fde68a', outX >= 0 ? 'left' : 'right');
+        distFromI < 0.015 ? `x = [${fmt(px0)}, ${fmt(py0)}]ᵀ` : `${matDisp}x = [${fmt(outX)}, ${fmt(outY)}]ᵀ`,
+        '#fde68a', outX >= 0 ? 'left' : 'right', 1, pillBoxes);
 
       ctx.beginPath();
       ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
@@ -348,15 +381,17 @@
 
       // HUD badge
       const cross = Math.abs(px0 * outY - py0 * outX);
+      const outNorm = Math.hypot(outX, outY);
+      const sinAngle = outNorm > 1e-6 ? cross / outNorm : 0;
       const dot = px0 * outX + py0 * outY;
-      const onSpan = distFromI > 0.12 && cross < 0.035;
+      const onSpan = distFromI > 0.04 && (outNorm < 1e-4 || sinAngle < 0.008);
       badge.classList.toggle('m3b-hit', onSpan);
-      if (distFromI <= 0.04) {
+      if (distFromI <= 0.015) {
         badge.textContent = `恒等网格 I | 探测向量 x = [${fmt(px0)}, ${fmt(py0)}]ᵀ`;
       } else if (onSpan) {
-        badge.textContent = `落在特征直线上：${curMatName}x = ${fmt(dot)}x（方向未偏转）`;
+        badge.textContent = `落在特征直线上：${matDisp}x ${fmtEq(dot)}x（方向未偏转）`;
       } else {
-        badge.textContent = `x = [${fmt(px0)}, ${fmt(py0)}]ᵀ → ${curMatName}x = [${fmt(outX)}, ${fmt(outY)}]ᵀ（偏离原直线）`;
+        badge.textContent = `x = [${fmt(px0)}, ${fmt(py0)}]ᵀ → ${matDisp}x = [${fmt(outX)}, ${fmt(outY)}]ᵀ（偏离原直线）`;
       }
       scrubInput.value = String(Math.round(p * 100));
       scrubVal.textContent = `t = ${p.toFixed(2)}`;
@@ -417,7 +452,7 @@
           const e = easeInOut(u);
           p = lerp(startP, targetT, e);
           dispMat = evalStepMat2D(nextMatSpec, !!targetStep.rot90, p);
-          probeRad = lerpAngle(startProbe, targetProbe, e);
+          if (!userMovedProbe) probeRad = lerpAngle(startProbe, targetProbe, e);
           decompProg = lerp(startDecomp, targetDecomp, u);
           svdAlpha = lerp(startSvdAlpha, nextSvdPair ? 1 : 0, e);
           paint();
@@ -456,7 +491,7 @@
           if (nextSvdPair) { svdPair = nextSvdPair; svdAlpha = smoothstep(0.1, 0.45, u); }
           else { svdPair = outgoingSvdPair; svdAlpha = startSvdAlpha * (1 - smoothstep(0, 0.3, u)); }
           curMatName = targetStep.mat_label || 'A';
-          probeRad = lerpAngle(startProbe, targetProbe, smoothstep(0, 0.45, u));
+          if (!userMovedProbe) probeRad = lerpAngle(startProbe, targetProbe, smoothstep(0, 0.45, u));
           decompProg = lerp(startDecomp, targetDecomp, u);
           p = lerp(0, targetT, e);
           dispMat = evalStepMat2D(nextMatSpec, !!targetStep.rot90, p);
@@ -473,7 +508,7 @@
             svdAlpha = nextSvdPair ? smoothstep(0.32, 0.48, u) : 0;
           }
           decompProg = startDecomp * (1 - smoothstep(0, 0.28, u)) + targetDecomp * smoothstep(0.75, 1.0, u);
-          probeRad = lerpAngle(startProbe, targetProbe, easeInOut(clamp(u / 0.44, 0, 1)));
+          if (!userMovedProbe) probeRad = lerpAngle(startProbe, targetProbe, easeInOut(clamp(u / 0.44, 0, 1)));
           if (u < 0.44) {
             curMatName = u < 0.34 ? curMatName : (targetStep.mat_label || 'A');
             p = startP * (1 - unwind);
@@ -627,6 +662,20 @@
     let userPitchOffset = 0;
     let animId = null;
 
+    const uAxisX = Math.cos(Math.PI / 8);
+    const uAxisY = Math.sin(Math.PI / 8);
+    const rodriguesU = (s) => {
+      const th = Math.PI * clamp(s, 0, 1);
+      const c = Math.cos(th);
+      const sn = Math.sin(th);
+      const t = 1 - c;
+      return [
+        [c + uAxisX * uAxisX * t, uAxisX * uAxisY * t, uAxisY * sn],
+        [uAxisX * uAxisY * t, c + uAxisY * uAxisY * t, -uAxisX * sn],
+        [-uAxisY * sn, uAxisX * sn, c],
+      ];
+    };
+
     function matrixAt(t) {
       if (t <= 1) return rodrigues(clamp(t, 0, 1));
       if (t <= 2) {
@@ -636,13 +685,8 @@
       }
       if (t <= 3) {
         const s = t - 2;
-        const u00 = 1 + s * (INV_S2 - 1);
-        const u01 = s * INV_S2;
-        const u10 = s * INV_S2;
-        const u11 = 1 + s * (-INV_S2 - 1);
-        const U2 = [[u00, u01, 0], [u10, u11, 0], [0, 0, 0]];
         const SigVT = mul3([[5, 0, 0], [0, 3, 0], [0, 0, 0]], VT);
-        return mul3(U2, SigVT);
+        return mul3(rodriguesU(s), SigVT);
       }
       const s = clamp(t - 3, 0, 1);
       const Ufull = [[INV_S2, INV_S2, 0], [INV_S2, -INV_S2, 0], [0, 0, 0]];
@@ -767,7 +811,7 @@
       if (alpha3 > 0.01) {
         const p3 = project(tv3);
         drawArrow2D(ctx, org[0], org[1], p3[0], p3[1], '#f87171', 2.4, 8.5, false, alpha3);
-        const lbl3 = tau < 0.85 ? 'v₃（零空间）' : `σ₃ = ${fmt(len3)}`;
+        const lbl3 = tau < 0.04 ? 'v₃（零空间）' : (Math.abs(tau - 1) < 0.04 ? 'e₃（待压零）' : `‖T v₃‖ ${fmtEq(len3)}`);
         drawPillLabel(ctx, p3[0] + 6, p3[1] - 10, lbl3, '#fca5a5', 'left', alpha3);
       }
 
@@ -775,13 +819,17 @@
       if (alpha2 > 0.01) {
         const p2 = project(tv2);
         drawArrow2D(ctx, org[0], org[1], p2[0], p2[1], '#34d399', 2.7, 9.5, false, alpha2);
-        const lbl2 = tau < 0.85 ? 'v₂' : tau < 1.85 ? `${fmt(len2)}e₂` : `${fmt(len2)}u₂`;
+        const lbl2 = tau < 0.04
+          ? 'v₂'
+          : (tau < 0.96 ? 'Vᵀ(t)v₂' : (tau < 1.04 ? 'e₂' : (tau < 2.04 ? `${fmt(len2)}e₂` : (tau < 2.96 ? '翻转至 3u₂' : `${fmt(len2)}u₂`))));
         drawPillLabel(ctx, p2[0] + 8, p2[1] + 10, lbl2, '#6ee7b7', 'left', alpha2);
       }
 
       const p1 = project(tv1);
       drawArrow2D(ctx, org[0], org[1], p1[0], p1[1], '#60a5fa', 2.9, 10);
-      const lbl1 = tau < 0.85 ? 'v₁' : tau < 1.85 ? `${fmt(len1)}e₁` : `${fmt(len1)}u₁`;
+      const lbl1 = tau < 0.04
+        ? 'v₁'
+        : (tau < 0.96 ? 'Vᵀ(t)v₁' : (tau < 1.04 ? 'e₁' : (tau < 2.04 ? `${fmt(len1)}e₁` : (tau < 2.96 ? '翻转至 5u₁' : `${fmt(len1)}u₁`))));
       drawPillLabel(ctx, p1[0] + 8, p1[1] - 12, lbl1, '#93c5fd', 'left');
 
       ctx.beginPath();
@@ -792,13 +840,13 @@
       const stageNames = [
         '起点：三维单位球与正交轴 v₁, v₂, v₃',
         '1. 乘 Vᵀ：三维刚体正交旋转（长度不变）',
-        '2. 乘 Σ：拉长 5 倍、3 倍，v₃ 压扁进二维平面',
-        '3. 乘 U：二维输出平面正交对齐 5u₁ 与 3u₂',
+        '2. 乘 Σ：拉长 5 倍、3 倍，v₃ 压入二维平面',
+        '3. 乘 U：镜像翻转对齐输出轴 5u₁ 与 3u₂',
         '4. 秩 1 截断 M₁：丢掉 σ₂=3，椭圆塌成一维线段',
       ];
       const idx = clamp(Math.round(tau), 0, 4);
       badge.classList.toggle('m3b-hit', tau > 3.5);
-      badge.textContent = `${stageNames[idx]} | 半轴 [${fmt(len1)}, ${fmt(len2)}, ${fmt(len3)}]`;
+      badge.textContent = `${stageNames[idx]} | 主轴长 [${fmt(len1)}, ${fmt(len2)}, ${fmt(len3)}]`;
       scrubInput.value = String(Math.round((tau / 4) * 400));
       scrubVal.textContent = `阶段 ${tau.toFixed(2)} / 4`;
     }
@@ -890,16 +938,19 @@
         if (prog <= 0.5) {
           const u1 = easeInOut(clamp(prog / 0.46, 0, 1));
           const M = evalStepMat2D(c.first, !!c.first_rot90, u1);
-          return { M, label: prog < 0.03 ? 'I' : c.first_label, ghostAlpha: 0 };
+          const lbl1 = u1 < 0.015 ? 'I' : (u1 > 0.985 ? c.first_label : `${c.first_label}(t)`);
+          return { M, label: lbl1, ghostAlpha: 0 };
         }
         const u2 = easeInOut(clamp((prog - 0.54) / 0.46, 0, 1));
         const M1 = evalStepMat2D(c.first, !!c.first_rot90, 1);
         const M2 = evalStepMat2D(c.second, !!c.second_rot90, u2);
-        const lbl = u2 < 0.06 ? c.first_label : (u2 > 0.94 ? c.prod_label : `${c.second_label}${c.first_label}`);
+        const lbl = u2 < 0.015 ? c.first_label : (u2 > 0.985 ? c.prod_label : `${c.second_label}(t)${c.first_label}`);
         return { M: mul2(M2, M1), label: lbl, ghostAlpha: c.ghost_mat ? smoothstep(0.35, 0.95, u2) : 0 };
       }
       const M = evalStepMat2D(step.mat || [1, 0, 0, 1], !!step.rot90, prog);
-      return { M, label: prog < 0.03 ? 'I' : (step.mat_label || 'A'), ghostAlpha: 0 };
+      const base = step.mat_label || 'A';
+      const lbl = (base === 'I' || prog < 0.015) ? 'I' : (prog > 0.985 ? base : `${base}(t)`);
+      return { M, label: lbl, ghostAlpha: 0 };
     }
 
     let state = evalStepState(activeStep, p);
@@ -985,9 +1036,9 @@
       ctx.stroke();
       ctx.restore();
 
-      // If rank-1 collapsed (det ~ 0), highlight the collapsed output line and input null fiber through x
+      // If rank-1 collapsed (det = 0), highlight the collapsed output line and input null fiber through x
       const maxR = Math.hypot(W, H);
-      if (distFromI > 0.1 && Math.abs(det) < 0.03) {
+      if (distFromI > 0.1 && Math.abs(det) < 1e-4) {
         const colDir = Math.hypot(a1[0], a1[1]) >= Math.hypot(a2[0], a2[1]) ? a1 : a2;
         drawSpanLine(ctx, cx, cy, colDir[0], colDir[1], maxR, '#38bdf8', 0.72);
         const rowLen = Math.hypot(M[0], M[1]) >= Math.hypot(M[2], M[3]) ? [M[0], M[1]] : [M[2], M[3]];
@@ -1075,12 +1126,12 @@
       ctx.fillStyle = '#f8fafc';
       ctx.fill();
 
-      const collapsed = distFromI > 0.1 && Math.abs(det) < 0.03;
+      const collapsed = distFromI > 0.1 && Math.abs(det) < 1e-4;
       badge.classList.toggle('m3b-hit', collapsed);
       if (collapsed) {
         badge.textContent = `秩 1 降维（det = 0）：[${fmt(vx)}, ${fmt(vy)}]ᵀ → ${curLabel}x = [${fmt(out[0])}, ${fmt(out[1])}]ᵀ`;
       } else {
-        badge.textContent = `当前变换 ${curLabel} | [${fmt(vx)}, ${fmt(vy)}]ᵀ → [${fmt(out[0])}, ${fmt(out[1])}]ᵀ | 面积倍率 det = ${fmt(det)}`;
+        badge.textContent = `当前变换 ${curLabel} | [${fmt(vx)}, ${fmt(vy)}]ᵀ → [${fmt(out[0])}, ${fmt(out[1])}]ᵀ | 面积倍率 det ${fmtEq(det)}`;
       }
       scrubInput.value = String(Math.round(p * 100));
       scrubVal.textContent = `t = ${p.toFixed(2)}`;
@@ -1118,7 +1169,9 @@
         const frame = (now) => {
           const u = clamp((now - t0) / dur, 0, 1);
           p = lerp(0.5, targetT, u);
-          vecX = [lerp(startX[0], targetX[0], easeInOut(u)), lerp(startX[1], targetX[1], easeInOut(u))];
+          if (!userMovedX) {
+            vecX = [lerp(startX[0], targetX[0], easeInOut(u)), lerp(startX[1], targetX[1], easeInOut(u))];
+          }
           const st = evalStepState(targetStep, p);
           dispMat = st.M;
           curLabel = st.label;
@@ -1138,8 +1191,10 @@
       const t0 = performance.now();
       const frame = (now) => {
         const u = clamp((now - t0) / totalDur, 0, 1);
-        vecX = [lerp(startX[0], targetX[0], easeInOut(clamp(u / Math.max(0.45, split), 0, 1))),
-                lerp(startX[1], targetX[1], easeInOut(clamp(u / Math.max(0.45, split), 0, 1)))];
+        if (!userMovedX) {
+          vecX = [lerp(startX[0], targetX[0], easeInOut(clamp(u / Math.max(0.45, split), 0, 1))),
+                  lerp(startX[1], targetX[1], easeInOut(clamp(u / Math.max(0.45, split), 0, 1)))];
+        }
         if (needUnwind && u < split) {
           const uw = easeInOut(u / split);
           p = startP * (1 - uw);
@@ -1406,10 +1461,10 @@
         ctx.fill();
       }
 
-      // 5. Orthonormal basis vectors q1, q2 spanning the xy-plane
+      // 5. Orthonormal unit basis vectors q1 = [1,0,0]ᵀ, q2 = [0,1,0]ᵀ spanning the xy-plane
       const org = project([0, 0, 0]);
-      const q1Tip = project([1.8, 0, 0]);
-      const q2Tip = project([0, 1.8, 0]);
+      const q1Tip = project([1, 0, 0]);
+      const q2Tip = project([0, 1, 0]);
       drawArrow2D(ctx, org[0], org[1], q1Tip[0], q1Tip[1], '#60a5fa', 2.4, 8, false, alpha);
       drawArrow2D(ctx, org[0], org[1], q2Tip[0], q2Tip[1], '#60a5fa', 2.4, 8, false, alpha);
 
@@ -1466,7 +1521,8 @@
       ctx.fill();
 
       // Labels
-      const aLbl = prog > 0.94
+      const isFlat3D = prog > 0.995;
+      const aLbl = isFlat3D
         ? `(QQᵀ)a = [${fmt(vx)}, ${fmt(vy)}, 0]ᵀ`
         : `a = [${fmt(vx)}, ${fmt(vy)}, ${fmt(curZ)}]ᵀ`;
       const lblSide = curTip[0] > W * 0.62 ? 'right' : 'left';
@@ -1482,8 +1538,8 @@
       ctx.restore();
 
       // HUD badge
-      badge.classList.toggle('m3b-hit', prog > 0.94);
-      if (prog > 0.94) {
+      badge.classList.toggle('m3b-hit', isFlat3D);
+      if (isFlat3D) {
         badge.textContent = `三维压入 xy 平面（秩为 2）：P = QQᵀ = diag(1, 1, 0)，(QQᵀ)a = [${fmt(vx)}, ${fmt(vy)}, 0]ᵀ`;
       } else {
         badge.textContent = `P = QQᵀ = diag(1, 1, 0) | a = [${fmt(vx)}, ${fmt(vy)}, ${fmt(vz)}]ᵀ → [${fmt(vx)}, ${fmt(vy)}, ${fmt(curZ)}]ᵀ (z 缩为 ${fmt(hScale)} 倍)`;
@@ -1502,18 +1558,22 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
+      scrubInput.disabled = !(activeStep.show_norms || activeStep.show_proj || activeStep.show_proj3d);
       const alpha2D = 1 - dim3Alpha;
       const [ax, ay] = vecA;
       const [bx, by] = vecB;
-      const b2 = bx * bx + by * by || 1;
-      const P = [(bx * bx) / b2, (bx * by) / b2, (by * bx) / b2, (by * by) / b2];
-      const gridProg = (bAlpha > 0.5 && dim3Alpha < 0.5) ? p : 0;
-      const bNorm = Math.hypot(bx, by) || 1;
+      const b2Real = bx * bx + by * by;
+      const b2 = b2Real > 1e-10 ? b2Real : 1;
+      const P = b2Real > 1e-10 ? [(bx * bx) / b2, (bx * by) / b2, (by * bx) / b2, (by * by) / b2] : [1, 0, 0, 1];
+      const gridProg = (projAlpha > 0.5 && bAlpha > 0.5 && dim3Alpha < 0.5) ? p : 0;
+      const bNormReal = Math.hypot(bx, by);
+      const bNorm = bNormReal > 1e-5 ? bNormReal : 1;
       const aNorm = Math.hypot(ax, ay);
+      const hasAngle = aNorm > 1e-5 && bNormReal > 1e-5;
       const dot = ax * bx + ay * by;
-      const cos = aNorm > 1e-5 ? clamp(dot / (aNorm * bNorm), -1, 1) : 0;
-      const deg = (Math.acos(cos) * 180) / Math.PI;
-      const cProj = dot / b2;
+      const cos = hasAngle ? clamp(dot / (aNorm * bNorm), -1, 1) : 0;
+      const deg = hasAngle ? (Math.acos(cos) * 180) / Math.PI : 0;
+      const cProj = b2Real > 1e-10 ? dot / b2 : 0;
       const px = cProj * bx;
       const py = cProj * by;
       const rx = ax - px;
@@ -1672,8 +1732,8 @@
         }
 
         // 6. Angle arc or right-angle marker at origin
-        if (angleAlpha > 0.01 && bAlpha > 0.01 && aNorm > 0.15) {
-          if (Math.abs(cos) < 0.035) {
+        if (angleAlpha > 0.01 && bAlpha > 0.01 && hasAngle && aNorm > 0.15) {
+          if (Math.abs(cos) < 1e-3) {
             const r = 0.34;
             const e1x = (bx / bNorm) * r, e1y = (by / bNorm) * r;
             const e2x = (ax / aNorm) * r, e2y = (ay / aNorm) * r;
@@ -1773,9 +1833,10 @@
         ctx.stroke();
         ctx.restore();
 
-        const aLabel = gridProg > 0.94
+        const isFlat2D = gridProg > 0.995;
+        const aLabel = isFlat2D
           ? `Pa = [${fmt(curAx)}, ${fmt(curAy)}]ᵀ`
-          : `a = [${fmt(curAx)}, ${fmt(curAy)}]ᵀ`;
+          : (gridProg > 0.01 ? `P(t)a = [${fmt(curAx)}, ${fmt(curAy)}]ᵀ` : `a = [${fmt(curAx)}, ${fmt(curAy)}]ᵀ`);
         drawPillLabel(ctx, cax + (curAx >= 0 ? 10 : -10), cay - (curAy >= 0 ? 13 : -13),
           aLabel, '#fde68a', curAx >= 0 ? 'left' : 'right', alpha2D);
 
@@ -1794,16 +1855,23 @@
       if (dim3Alpha <= 0.5) {
         const l1 = Math.abs(ax) + Math.abs(ay);
         const linf = Math.max(Math.abs(ax), Math.abs(ay));
-        const isOrtho = bAlpha > 0.5 && projAlpha < 0.5 && aNorm > 0.1 && Math.abs(cos) < 0.025;
-        badge.classList.toggle('m3b-hit', isOrtho || gridProg > 0.94);
+        const isOrtho = bAlpha > 0.5 && projAlpha < 0.5 && hasAngle && Math.abs(cos) < 1e-3;
+        badge.classList.toggle('m3b-hit', isOrtho || gridProg > 0.995);
         if (normAlpha > 0.5 && bAlpha < 0.5) {
-          badge.textContent = `a = [${fmt(ax)}, ${fmt(ay)}]ᵀ | ‖a‖₁ = ${fmt(l1)}，‖a‖₂ = ${fmt(aNorm)}，‖a‖∞ = ${fmt(linf)}`;
+          const unitNote = aNorm <= 1e-5 ? '（零向量无单位向量）' : '';
+          badge.textContent = `a = [${fmt(ax)}, ${fmt(ay)}]ᵀ | ‖a‖₁ ${fmtEq(l1)}，‖a‖₂ ${fmtEq(aNorm)}，‖a‖∞ ${fmtEq(linf)}${unitNote}`;
         } else if (projAlpha > 0.5) {
-          badge.textContent = `投影 p = [${fmt(px)}, ${fmt(py)}]ᵀ (c = ${fmt(cProj)}) | 误差 r = [${fmt(rx)}, ${fmt(ry)}]ᵀ，bᵀr = 0`;
+          if (bNormReal <= 1e-5) {
+            badge.textContent = '参考向量为零向量，直线正交投影无定义';
+          } else {
+            badge.textContent = `投影 p = [${fmt(px)}, ${fmt(py)}]ᵀ (c ${fmtEq(cProj)}) | 误差 r = [${fmt(rx)}, ${fmt(ry)}]ᵀ，bᵀr = 0`;
+          }
+        } else if (!hasAngle) {
+          badge.textContent = `点积 aᵀb = 0 | a = [0, 0]ᵀ（零向量无方向，余弦与夹角无定义）`;
         } else if (isOrtho) {
           badge.textContent = `严格正交（夹角 90°）：aᵀb = 0`;
         } else {
-          badge.textContent = `点积 aᵀb = ${fmt(dot)} | ‖a‖₂ = ${fmt(aNorm)}，‖b‖₂ = ${fmt(bNorm)} | cos θ = ${fmt(cos)}（${fmt(deg)}°）`;
+          badge.textContent = `点积 aᵀb ${fmtEq(dot)} | ‖a‖₂ ${fmtEq(aNorm)}，‖b‖₂ ${fmtEq(bNorm)} | cos θ ${fmtEq(cos)}（${fmt(deg)}°）`;
         }
       }
       scrubInput.value = String(Math.round(p * 100));
@@ -1839,7 +1907,7 @@
       const frame = (now) => {
         const u = clamp((now - t0) / dur, 0, 1);
         const e = easeInOut(u);
-        vecA = [lerp(sA[0], tA[0], e), lerp(sA[1], tA[1], e)];
+        if (!userMovedA) vecA = [lerp(sA[0], tA[0], e), lerp(sA[1], tA[1], e)];
         vecB = [lerp(sB[0], tB[0], e), lerp(sB[1], tB[1], e)];
         bAlpha = lerp(sBA, tBA, e);
         normAlpha = lerp(sNA, tNA, e);
@@ -2018,15 +2086,24 @@
       play.setAttribute('aria-pressed', 'false');
     }
 
+    let customActive = false;
     function syncMeta() {
-      text.textContent = steps[cur].text;
+      let msg = steps[cur].text;
+      if (customActive && (cfg.mode === 'basis2d' || (cfg.mode === 'dotproj2d' && !steps[cur].show_proj3d))) {
+        msg += '（画面已保留你拖动的自定义向量，本段文字以默认算例说明；点击“重置”可恢复默认坐标。）';
+      }
+      text.textContent = msg;
       counter.textContent = `${cur + 1} / ${steps.length}`;
       prev.disabled = cur === 0;
       next.disabled = cur === steps.length - 1;
       if (hint) hint.textContent = steps[cur].hint || cfg.hint || '';
     }
 
-    const onCustomize = (dirty) => { restoreBtn.hidden = !dirty; };
+    const onCustomize = (dirty) => {
+      customActive = !!dirty;
+      restoreBtn.hidden = !dirty;
+      syncMeta();
+    };
 
     const engine = cfg.mode === 'svd3d'
       ? createSVD3D(canvas, badge, scrubInput, scrubVal, cfg, steps, stopPlay, (idx) => {
@@ -2040,8 +2117,10 @@
       : createEigen2D(canvas, badge, scrubInput, scrubVal, cfg, steps, stopPlay, onCustomize);
 
     restoreBtn.addEventListener('click', () => {
+      customActive = false;
       restoreBtn.hidden = true;
       engine.resetCustom();
+      syncMeta();
     });
 
     function go(idx, afterAnim) {

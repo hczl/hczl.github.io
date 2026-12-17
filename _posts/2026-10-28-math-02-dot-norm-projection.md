@@ -8,7 +8,7 @@ series: math
 series_order: 2
 ---
 
-第一篇讲了向量怎样做线性组合、矩阵怎样把整个空间做平行等距的线性变换，但那张空间里还没有放进尺子和量角器：单看一根向量，它的长度怎么算；对比两根向量，它们之间夹多少度、方向有多接近；给定空间里的一条直线或一张平面，往上面作垂线找最近的点，垂足落在哪里。
+第一篇讲了向量怎样做线性组合、矩阵怎样对输入空间做线性变换，但那张空间里还没有放进尺子和量角器：单看一根向量，它的长度怎么算；对比两根向量，它们之间夹多少度、方向有多接近；给定空间里的一条直线或一张平面，往上面作垂线找最近的点，垂足落在哪里。
 
 在高维空间里，这三件事全都建立在同一个最简单的运算上，就是两个向量的点积。这一篇围绕几个可手算的二维向量（$$\mathbf{u} = [3, -4]^\top$$、$$\mathbf{a} = [1, 3]^\top$$ 和 $$\mathbf{b} = [4, 2]^\top$$），顺着勾股定理和余弦定理一步步推完长度、夹角、正交矩阵和外积投影矩阵，最后看它们在大模型注意力分数、语义检索与 RMSNorm 里的具体形态。
 
@@ -38,11 +38,11 @@ $$
 
 由于实数的平方非负，只要 $$\mathbf{x}$$ 不全为 0，$$\lVert \mathbf{x} \rVert_2$$ 就严格大于 0。后续不标下标写 $$\lVert \mathbf{x} \rVert$$ 时，默认都指 L2 范数。
 
-工程里衡量一个向量“有多大”并不只有直线距离这一把尺子，统称为范数（norm）。任意合法的范数都要满足三条常识性的几何要求：只有零向量的大小为 0；把向量拉长 $$c$$ 倍时大小跟着乘 $$\lvert c \rvert$$，即 $$\lVert c\,\mathbf{x} \rVert = \lvert c \rvert \lVert \mathbf{x} \rVert$$；走折线不比走直线近，即三角不等式 $$\lVert \mathbf{x} + \mathbf{y} \rVert \le \lVert \mathbf{x} \rVert + \lVert \mathbf{y} \rVert$$。除了 L2 范数，最常遇到的还有 L1 范数和 L∞ 范数，拿同一个 $$\mathbf{u} = [3, -4]^\top$$ 对照最清楚：
+工程里衡量一个向量“有多大”并不只有直线距离这一种度量，统称为范数（norm）。任意合法的范数都要满足三条基本要求：非负性且只有零向量的大小为 0（$$\lVert \mathbf{x} \rVert \ge 0$$，且 $$\lVert \mathbf{x} \rVert = 0$$ 当且仅当 $$\mathbf{x} = \mathbf{0}$$）；把向量缩放 $$c$$ 倍时大小跟着乘 $$\lvert c \rvert$$，即 $$\lVert c\,\mathbf{x} \rVert = \lvert c \rvert \lVert \mathbf{x} \rVert$$；走折线不比走直线近，即三角不等式 $$\lVert \mathbf{x} + \mathbf{y} \rVert \le \lVert \mathbf{x} \rVert + \lVert \mathbf{y} \rVert$$。除了 L2 范数，最常遇到的还有 L1 范数和 L∞ 范数，拿同一个 $$\mathbf{u} = [3, -4]^\top$$ 对照最清楚：
 
-- L1 范数 $$\lVert \mathbf{x} \rVert_1 = \sum_{i=1}^n \lvert x_i \rvert$$：把各分量的绝对值直接相加，在 $$\mathbf{u}$$ 上等于 $$\lvert 3 \rvert + \lvert -4 \rvert = 7$$。几何上好比在棋盘格街道里只能沿着横竖坐标轴走步数（曼哈顿距离）；二维平面上所有满足 $$\lVert \mathbf{x} \rVert_1 = r$$ 的等距点围成一个斜放的菱形。
-- L2 范数 $$\lVert \mathbf{x} \rVert_2 = \sqrt{\sum_{i=1}^n x_i^2}$$：先平方再开方，在 $$\mathbf{u}$$ 上等于 $$5$$。平方项会让绝对值较大的分量占更高比重；平面上 $$\lVert \mathbf{x} \rVert_2 = r$$ 的等距点围成一个正圆。
-- L∞ 范数 $$\lVert \mathbf{x} \rVert_\infty = \max_i \lvert x_i \rvert$$：只取绝对值最大的那一个分量，在 $$\mathbf{u}$$ 上等于 $$\max(3, 4) = 4$$。模型量化时检查张量里有没有极端离群值（outlier），看的就是它的 L∞ 范数；平面上 $$\lVert \mathbf{x} \rVert_\infty = r$$ 的等距点围成一个与坐标轴平行的正方形。
+- L1 范数 $$\lVert \mathbf{x} \rVert_1 = \sum_{i=1}^n \lvert x_i \rvert$$：把各分量的绝对值相加，在 $$\mathbf{u}$$ 上等于 $$\lvert 3 \rvert + \lvert -4 \rvert = 7$$。几何上好比在棋盘格街道里只能沿着横竖坐标轴走步数（曼哈顿距离）；二维平面上所有满足 $$\lVert \mathbf{x} \rVert_1 = r$$（$$r > 0$$）的等距点围成一个斜放的菱形。
+- L2 范数 $$\lVert \mathbf{x} \rVert_2 = \sqrt{\sum_{i=1}^n x_i^2}$$：先平方再开方，在 $$\mathbf{u}$$ 上等于 $$5$$。平方项会让绝对值较大的分量占更高比重；平面上 $$\lVert \mathbf{x} \rVert_2 = r$$（$$r > 0$$）的等距点围成一个正圆。
+- L∞ 范数 $$\lVert \mathbf{x} \rVert_\infty = \max_i \lvert x_i \rvert$$：只取绝对值最大的那一个分量，在 $$\mathbf{u}$$ 上等于 $$\max(3, 4) = 4$$。模型量化时常通过 L∞ 范数观察张量的最大绝对值范围（再与其余分量的典型尺度比较，即可定位幅度异常突出的离群值 outlier）；平面上 $$\lVert \mathbf{x} \rVert_\infty = r$$（$$r > 0$$）的等距点围成一个与坐标轴平行的正方形。
 
 L2 范数等于 1 的向量称为单位向量。把任意非零向量除以它自身的 L2 范数，就得到方向完全一致、长度缩放到 1 的单位向量，这一步称为归一化：
 
@@ -71,7 +71,10 @@ $$
 3. 同时用[点积的线性分配律](#ref-dot-laws)把左边的平方展开：
 
    $$
-   \lVert \mathbf{a} - \mathbf{b} \rVert_2^2 = (\mathbf{a} - \mathbf{b})^\top (\mathbf{a} - \mathbf{b}) = \mathbf{a}^\top \mathbf{a} - 2\,\mathbf{a}^\top \mathbf{b} + \mathbf{b}^\top \mathbf{b} = \lVert \mathbf{a} \rVert_2^2 + \lVert \mathbf{b} \rVert_2^2 - 2\,\mathbf{a}^\top \mathbf{b}
+   \begin{aligned}
+   \lVert \mathbf{a} - \mathbf{b} \rVert_2^2 &= (\mathbf{a} - \mathbf{b})^\top (\mathbf{a} - \mathbf{b}) = \mathbf{a}^\top \mathbf{a} - 2\,\mathbf{a}^\top \mathbf{b} + \mathbf{b}^\top \mathbf{b} \\
+   &= \lVert \mathbf{a} \rVert_2^2 + \lVert \mathbf{b} \rVert_2^2 - 2\,\mathbf{a}^\top \mathbf{b}
+   \end{aligned}
    $$
    {: #eq-diff-expand }
 
@@ -82,26 +85,26 @@ $$
    $$
    {: #eq-dot-geo }
 
-高维空间里任意两根非零向量同样撑起一张二维平面，上面的三角形推导原封不动成立。因为 $$\lvert \cos\theta \rvert \le 1$$，点积的绝对值永远不会超过两向量长度的乘积，即柯西-施瓦茨不等式 $$\lvert \mathbf{a}^\top \mathbf{b} \rvert \le \lVert \mathbf{a} \rVert_2 \, \lVert \mathbf{b} \rVert_2$$（等号只在两向量共线时成立）。反过来用点积除以两向量的长度，就定义了任意高维空间里的夹角余弦，在机器学习里称为余弦相似度：
+高维空间里任意两根不共线的非零向量同样张成一张二维平面，上面的三角形推导原封不动成立；当两根非零向量共线时，同向对应 $$\theta = 0^\circ,\; \cos\theta = 1$$，反向对应 $$\theta = 180^\circ,\; \cos\theta = -1$$，[式](#eq-dot-geo) 同样成立。因为 $$\lvert \cos\theta \rvert \le 1$$，再加上任一向量为零向量时两边同为 $$0$$，对任意两个实向量都有柯西-施瓦茨不等式 $$\lvert \mathbf{a}^\top \mathbf{b} \rvert \le \lVert \mathbf{a} \rVert_2 \, \lVert \mathbf{b} \rVert_2$$（等号当且仅当两向量线性相关时成立）。反过来对两根非零向量，用点积除以各自长度，就定义了任意高维空间里的夹角余弦，在机器学习里称为余弦相似度：
 
 $$
 \cos\theta = \frac{\mathbf{a}^\top \mathbf{b}}{\lVert \mathbf{a} \rVert_2 \, \lVert \mathbf{b} \rVert_2} = \hat{\mathbf{a}}^\top \hat{\mathbf{b}}
 $$
 {: #eq-cos-sim }
 
-最右边这个改写很实用：先把两个向量各自归一化成单位向量 $$\hat{\mathbf{a}}$$ 和 $$\hat{\mathbf{b}}$$，再算它们的点积，结果直接就是余弦相似度。代入 $$\mathbf{a} = [1, 3]^\top$$ 与 $$\mathbf{b} = [4, 2]^\top$$：
+最右边这个改写很实用：先把两个非零向量各自归一化成单位向量 $$\hat{\mathbf{a}}$$ 和 $$\hat{\mathbf{b}}$$，再算它们的点积，结果就是余弦相似度。代入 $$\mathbf{a} = [1, 3]^\top$$ 与 $$\mathbf{b} = [4, 2]^\top$$：
 
 $$
 \cos\theta = \frac{10}{\sqrt{10}\times\sqrt{20}} = \frac{10}{10\sqrt{2}} = \frac{1}{\sqrt{2}} \approx 0.7071
 $$
 
-对应夹角恰好是 $$45^\circ$$。余弦相似度的取值严格落在 $$[-1, 1]$$ 区间：两向量同向时为 $$1$$（$$\theta = 0^\circ$$），互相垂直时为 $$0$$（$$\theta = 90^\circ$$），方向完全相反时为 $$-1$$（$$\theta = 180^\circ$$）。
+对应夹角恰好是 $$45^\circ$$。余弦相似度的取值严格落在 $$[-1, 1]$$ 区间：两非零向量同向时为 $$1$$（$$\theta = 0^\circ$$），互相垂直时为 $$0$$（$$\theta = 90^\circ$$），方向完全相反时为 $$-1$$（$$\theta = 180^\circ$$）。
 
-在实际工程里用点积还是用余弦相似度，差别在于“要不要把向量长度算进去”。余弦相似度完全剥离了模长：把 $$\mathbf{a} = [1, 3]^\top$$ 拉长 10 倍变成 $$[10, 30]^\top$$，它与 $$\mathbf{b}$$ 的余弦相似度依然是 $$0.7071$$。<span id="ref-long-vec-example">而原始点积同时受方向和长度两者支配：另取一根竖直向上的长向量 $$\mathbf{c} = [0, 10]^\top$$，它与 $$\mathbf{b} = [4, 2]^\top$$ 的余弦相似度只有 $$20 / (10 \times \sqrt{20}) \approx 0.4472$$（夹角约 $$63.4^\circ$$，方向比 $$\mathbf{a}$$ 偏得多），但因为 $$\mathbf{c}$$ 足够长，原始点积 $$\mathbf{c}^\top \mathbf{b} = 20$$ 反而是 $$\mathbf{a}^\top \mathbf{b} = 10$$ 的两倍。</span>
+在实际工程里用点积还是用余弦相似度，差别在于“要不要把向量长度算进去”。余弦相似度完全剥离了模长：把 $$\mathbf{a} = [1, 3]^\top$$ 拉长 10 倍变成 $$[10, 30]^\top$$，它与 $$\mathbf{b}$$ 的余弦相似度依然是 $$1/\sqrt{2} \approx 0.7071$$。<span id="ref-long-vec-example">而原始点积同时受方向和长度两者支配：另取一根竖直向上的长向量 $$\mathbf{c} = [0, 10]^\top$$，它与 $$\mathbf{b} = [4, 2]^\top$$ 的余弦相似度只有 $$20 / (10 \times \sqrt{20}) \approx 0.4472$$（夹角约 $$63.4^\circ$$，方向比 $$\mathbf{a}$$ 偏得多），但因为 $$\mathbf{c}$$ 足够长，原始点积 $$\mathbf{c}^\top \mathbf{b} = 20$$ 反而是 $$\mathbf{a}^\top \mathbf{b} = 10$$ 的两倍。</span>
 
 ## 正交与正交矩阵
 
-顺着 $$\cos\theta$$ 的正负号看，固定参考向量 $$\mathbf{b}$$ 后，整个空间被过原点且与 $$\mathbf{b}$$ 垂直的超平面一分为二：夹角小于 $$90^\circ$$ 的一侧点积大于 $$0$$，夹角大于 $$90^\circ$$ 的一侧点积小于 $$0$$；<span id="ref-ortho-cond">恰好落在分界超平面上、满足 $$\mathbf{a}^\top \mathbf{b} = 0$$ 时，两向量互相垂直，称为正交（orthogonal）。</span>例如取 $$\mathbf{a} = [-1, 2]^\top$$，它与 $$\mathbf{b} = [4, 2]^\top$$ 的点积是 $$(-1) \times 4 + 2 \times 2 = 0$$，两者严格成 $$90^\circ$$ 直角。
+顺着 $$\cos\theta$$ 的正负号看，固定非零参考向量 $$\mathbf{b}$$ 后，整个空间被过原点且与 $$\mathbf{b}$$ 垂直的超平面一分为二：对任意非零向量 $$\mathbf{a}$$，夹角小于 $$90^\circ$$ 的一侧点积大于 $$0$$，夹角大于 $$90^\circ$$ 的一侧点积小于 $$0$$；<span id="ref-ortho-cond">一般地，只要两个向量满足 $$\mathbf{a}^\top \mathbf{b} = 0$$，就称两向量正交（orthogonal；两向量均非零时正交等价于夹角 $$90^\circ$$，零向量按点积定义与任意向量正交，但无夹角定义）。</span>例如取 $$\mathbf{a} = [-1, 2]^\top$$，它与 $$\mathbf{b} = [4, 2]^\top$$ 的点积是 $$(-1) \times 4 + 2 \times 2 = 0$$，两者严格成 $$90^\circ$$ 直角。
 
 如果 $$n$$ 维空间里有一组向量 $$\mathbf{q}_1, \dots, \mathbf{q}_n$$，不同向量之间两两正交（$$i \ne j$$ 时 $$\mathbf{q}_i^\top \mathbf{q}_j = 0$$），而且每根向量自身的长度都是 $$1$$（$$\mathbf{q}_i^\top \mathbf{q}_i = 1$$），这组向量就构成一组标准正交基（orthonormal basis）。第一篇用的标准坐标轴 $$\mathbf{e}_1, \dots, \mathbf{e}_n$$ 是最简单的一组；把二维十字坐标架逆时针旋转 $$45^\circ$$ 得到的 $$\mathbf{q}_1 = \tfrac{1}{\sqrt{2}}[1, 1]^\top$$、$$\mathbf{q}_2 = \tfrac{1}{\sqrt{2}}[-1, 1]^\top$$ 也是标准正交基。
 
@@ -119,7 +122,7 @@ $$
 $$
 {: #eq-ortho-dot }
 
-点积不变意味着两件事同时不变：令 $$\mathbf{y} = \mathbf{x}$$ 可得 $$\lVert Q\mathbf{x} \rVert_2 = \lVert \mathbf{x} \rVert_2$$，所有向量的长度不变；任意两向量之间的夹角也丝毫不变。因此正交矩阵不对空间做任何拉伸、压缩或剪切，几何上只做绕原点的刚体旋转（$$\det Q = 1$$）或镜面翻转（$$\det Q = -1$$），相当于保持空间形状不动、换了一套互相垂直的单位坐标轴。下一篇的实对称矩阵谱分解与奇异值分解，核心就是用正交矩阵来对齐主方向。
+点积不变意味着两件事同时不变：令 $$\mathbf{y} = \mathbf{x}$$ 可得 $$\lVert Q\mathbf{x} \rVert_2 = \lVert \mathbf{x} \rVert_2$$，所有向量的长度不变；任意两非零向量之间的夹角也不变。因此正交矩阵不对空间做任何拉伸、压缩或剪切，几何上只做保持长度与夹角的正交变换（$$\det Q = 1$$ 时保持空间定向，二维平面上即绕原点的刚体旋转；$$\det Q = -1$$ 时反转空间定向，二维平面上即沿过原点直线的镜面反射），相当于保持空间几何形状不动、换了一套互相垂直的单位坐标轴。下一篇的实对称矩阵谱分解与奇异值分解，核心就是用正交矩阵来对齐主方向。
 
 ## 正交投影与外积投影矩阵
 
@@ -161,10 +164,13 @@ $$
 
 [式](#eq-proj-q) 给出了点积在几何上的第二层直观解释：任意向量 $$\mathbf{a}$$ 与单位向量 $$\mathbf{q}$$ 的点积 $$\mathbf{q}^\top \mathbf{a}$$，恰好是把 $$\mathbf{a}$$ 往 $$\mathbf{q}$$ 轴上作垂线所读出来的有向坐标分量。
 
-固定直线方向 $$\mathbf{q}$$，把“对输入向量 $$\mathbf{a}$$ 做正交投影”写成函数 $$f(\mathbf{a}) = (\mathbf{q}^\top \mathbf{a})\,\mathbf{q}$$。套用[前面点积对加法和数乘的线性分配律](#ref-dot-laws)，可以直接验算它满足[第一篇对线性变换的两条定义](/notes/math-01-vectors-matrices/#eq-linear-def)：
+固定直线单位方向 $$\mathbf{q}$$，把“对输入向量 $$\mathbf{a}$$ 做正交投影”写成函数 $$f(\mathbf{a}) = (\mathbf{q}^\top \mathbf{a})\,\mathbf{q}$$。套用[前面点积对加法和数乘的线性分配律](#ref-dot-laws)，可以逐条验算它满足[第一篇对线性变换的两条定义](/notes/math-01-vectors-matrices/#eq-linear-def)：
 
 $$
-f(\mathbf{a}_1 + \mathbf{a}_2) = \bigl(\mathbf{q}^\top(\mathbf{a}_1 + \mathbf{a}_2)\bigr)\,\mathbf{q} = (\mathbf{q}^\top \mathbf{a}_1)\,\mathbf{q} + (\mathbf{q}^\top \mathbf{a}_2)\,\mathbf{q} = f(\mathbf{a}_1) + f(\mathbf{a}_2)
+\begin{aligned}
+f(\mathbf{a}_1 + \mathbf{a}_2) &= \bigl(\mathbf{q}^\top(\mathbf{a}_1 + \mathbf{a}_2)\bigr)\,\mathbf{q} \\
+&= (\mathbf{q}^\top \mathbf{a}_1)\,\mathbf{q} + (\mathbf{q}^\top \mathbf{a}_2)\,\mathbf{q} = f(\mathbf{a}_1) + f(\mathbf{a}_2)
+\end{aligned}
 $$
 {: #eq-proj-add }
 
@@ -173,7 +179,7 @@ f(c\,\mathbf{a}) = \bigl(\mathbf{q}^\top(c\,\mathbf{a})\bigr)\,\mathbf{q} = c\,(
 $$
 {: #eq-proj-scale }
 
-放到几何上看，沿垂直方向把向量投到过原点的直线上时，向量缩放 $$c$$ 倍，投影也同步缩放 $$c$$ 倍；两根向量首尾相加后的投影等于各自投影相加（前提是直线穿过原点，否则零向量投影后不再留在原点，数乘不变就会失效）。既然 $$f$$ 满足加法和数乘不变，按[第一篇的结论](/notes/math-01-vectors-matrices/#ref-basis-columns)，它本身就是一个线性变换，结果完全由各标准基向量的投影落点决定，一定能写成某个固定矩阵 $$P$$ 乘以 $$\mathbf{a}$$。把标量 $$\mathbf{q}^\top \mathbf{a}$$ 挪到列向量 $$\mathbf{q}$$ 右边，再用[第一篇的矩阵乘法结合律](/notes/math-01-vectors-matrices/#ref-matmul-assoc)移动括号：
+放到几何上看，沿垂直方向把向量投到过原点的直线上时，向量缩放 $$c$$ 倍，投影也同步缩放 $$c$$ 倍；两根向量首尾相加后的投影等于各自投影相加（前提是直线穿过原点，否则零向量投影后不再留在原点，数乘不变就会失效）。由于 $$f$$ 满足加法和数乘不变，按[第一篇的结论](/notes/math-01-vectors-matrices/#ref-basis-columns)，它本身就是一个线性变换，结果完全由各标准基向量的投影落点决定，必能写成某个固定矩阵 $$P$$ 乘以 $$\mathbf{a}$$。把标量 $$\mathbf{q}^\top \mathbf{a}$$ 挪到列向量 $$\mathbf{q}$$ 右边，再用[第一篇的矩阵乘法结合律](/notes/math-01-vectors-matrices/#ref-matmul-assoc)移动括号：
 
 $$
 \mathbf{p} = \mathbf{q}(\mathbf{q}^\top \mathbf{a}) = (\mathbf{q}\mathbf{q}^\top)\mathbf{a} = P\mathbf{a}, \qquad P = \mathbf{q}\mathbf{q}^\top = \frac{\mathbf{b}\mathbf{b}^\top}{\mathbf{b}^\top \mathbf{b}}
@@ -195,11 +201,13 @@ P = \mathbf{q}_1 \mathbf{q}_1^\top + \cdots + \mathbf{q}_k \mathbf{q}_k^\top = Q
 $$
 {: #eq-proj-subspace }
 
-读推导时要格外留心 $$Q^\top Q$$ 和 $$QQ^\top$$ 的区别。拿三维空间里张成 $$xy$$ 水平面的两根标准正交单位向量举例（$$n = 3,\; k = 2$$），把它们按列排成 $$3 \times 2$$ 矩阵 $$Q = \begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix}$$，把两种乘法各算一遍：
+把 $$Q^\top Q = I_k$$ 代入，同样可以核对一般子空间投影矩阵的对称性 $$P^\top = (QQ^\top)^\top = QQ^\top = P$$ 与幂等性 $$P^2 = Q(Q^\top Q)Q^\top = QQ^\top = P$$。读推导时要格外留心 $$Q^\top Q$$ 和 $$QQ^\top$$ 的区别。拿三维空间里张成 $$xy$$ 水平面的两根标准正交单位向量举例（$$n = 3,\; k = 2$$），把它们按列排成 $$3 \times 2$$ 矩阵 $$Q = \begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix}$$，把两种乘法各算一遍：
 
 $$
-Q^\top Q = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \end{bmatrix}\begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} = I_2, \qquad
-QQ^\top = \begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix}\begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \end{bmatrix} = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 0 \end{bmatrix}
+\begin{aligned}
+Q^\top Q &= \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \end{bmatrix}\begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix} = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} = I_2, \\
+QQ^\top &= \begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix}\begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \end{bmatrix} = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 0 \end{bmatrix}
+\end{aligned}
 $$
 
 当 $$k < n$$ 时，$$Q^\top Q = I_k$$ 算的是各列两两之间的点积，结果永远是 $$k \times k$$ 的单位矩阵；反过来的 $$QQ^\top$$ 则是 $$n \times n$$ 的秩 $$k$$ 投影矩阵（上例里拿 $$QQ^\top$$ 乘任意三维向量 $$[3, 4, 5]^\top$$ 会得到 $$[3, 4, 0]^\top$$，把 $$z$$ 分量压成了 $$0$$），推导中绝不能把 $$QQ^\top$$ 当成单位矩阵消掉。只有当 $$k = n$$、把缺失的垂直轴全部补齐让 $$Q$$ 成为方阵时，每个方向的信息都完整保留，才有 $$QQ^\top = I_n$$。
@@ -215,7 +223,7 @@ $$
    $$
    {: #eq-normal-eq }
 
-3. 展开 [式](#eq-normal-eq) 并移项得 $$A^\top A \mathbf{c} = A^\top \mathbf{a}$$。由于 $$A$$ 的各列线性无关，$$k \times k$$ 方阵 $$A^\top A$$ 可逆，两边左乘 $$(A^\top A)^{-1}$$ 解出 $$\mathbf{c} = (A^\top A)^{-1}A^\top \mathbf{a}$$，代回 $$\mathbf{p} = A\mathbf{c}$$ 就得到一般子空间的正交投影矩阵（也是线性回归最小二乘法的核心公式）：
+3. 展开 [式](#eq-normal-eq) 并移项得 $$A^\top A \mathbf{c} = A^\top \mathbf{a}$$。因为 $$A$$ 的各列线性无关，对任意非零向量 $$\mathbf{c} \ne \mathbf{0}$$ 都有 $$A\mathbf{c} \ne \mathbf{0}$$，从而 $$\mathbf{c}^\top (A^\top A)\mathbf{c} = (A\mathbf{c})^\top (A\mathbf{c}) = \lVert A\mathbf{c} \rVert_2^2 > 0$$；这保证 $$A^\top A \mathbf{c}$$ 不可能为零向量，$$k \times k$$ 方阵 $$A^\top A$$ 必然可逆。两边左乘 $$(A^\top A)^{-1}$$ 解出 $$\mathbf{c} = (A^\top A)^{-1}A^\top \mathbf{a}$$，代回 $$\mathbf{p} = A\mathbf{c}$$ 就得到一般子空间的正交投影矩阵（也是线性回归最小二乘法的核心公式）：
 
    $$
    \mathbf{p} = A(A^\top A)^{-1}A^\top \mathbf{a}, \qquad P = A(A^\top A)^{-1}A^\top
@@ -232,50 +240,52 @@ $$
 
 ### 注意力分数为什么要除以 √d
 
-自注意力机制里，每个位置的查询向量 $$\mathbf{q} \in \mathbb{R}^d$$ 要和序列中所有位置的键向量 $$\mathbf{k} \in \mathbb{R}^d$$ 逐一算匹配分数，再经 softmax 归一化成加权系数。按[第一篇的行向量批次排法](/notes/math-01-vectors-matrices/#ref-row-batch)，$$T$$ 个查询排成 $$Q \in \mathbb{R}^{T \times d}$$、$$T$$ 个键排成 $$K \in \mathbb{R}^{T \times d}$$，矩阵乘积 $$QK^\top \in \mathbb{R}^{T \times T}$$ 的第 $$(i, j)$$ 个元素恰好是第 $$i$$ 个查询与第 $$j$$ 个键的点积 $$\mathbf{q}_i^\top \mathbf{k}_j$$（这里用原始点积而非余弦相似度，既衡量方向是否对齐，也保留了向量模长来调节关注强度）。Transformer 的缩放点积注意力公式在点积后专门除以了 $$\sqrt{d}$$：
+自注意力机制里，单个注意力头上每个位置的查询向量 $$\mathbf{q} \in \mathbb{R}^d$$（$$d$$ 为单头查询与键维数）要和序列中各位置的键向量 $$\mathbf{k} \in \mathbb{R}^d$$ 逐一算匹配分数，再按行经 softmax 归一化成加权系数（自回归因果注意力中只对当前允许访问的位置归一化），去加权汇聚值矩阵 $$V \in \mathbb{R}^{T \times d_v}$$。按[第一篇的行向量批次排法](/notes/math-01-vectors-matrices/#ref-row-batch)，$$T$$ 个查询排成 $$Q \in \mathbb{R}^{T \times d}$$、$$T$$ 个键排成 $$K \in \mathbb{R}^{T \times d}$$，矩阵乘积 $$QK^\top \in \mathbb{R}^{T \times T}$$ 的第 $$(i, j)$$ 个元素恰好是第 $$i$$ 个查询与第 $$j$$ 个键的点积 $$\mathbf{q}_i^\top \mathbf{k}_j$$（这里用原始点积而非余弦相似度，既衡量方向是否对齐，也保留了向量模长来调节关注强度）。Transformer 的缩放点积注意力公式在点积后专门除以了 $$\sqrt{d}$$：
 
 $$
 \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d}}\right) V
 $$
 {: #eq-attn }
 
-为什么要除以 $$\sqrt{d}$$，直接拆开 [式](#eq-dot) 的求和项 $$\sum_{i=1}^d q_i k_i$$ 就能算出来。假设初始化或归一化后，$$\mathbf{q}$$ 和 $$\mathbf{k}$$ 的每个分量近似相互独立，均值为 $$0$$、方差为 $$1$$。那么单项乘积 $$q_i k_i$$ 的均值仍为 $$0$$，方差为 $$1$$；把 $$d$$ 个独立同分布的项加起来，总和 $$\mathbf{q}^\top \mathbf{k}$$ 的均值还是 $$0$$，但方差累加到了 $$d$$，标准差随之放大为 $$\sqrt{d}$$。当头维度 $$d = 16, 128, 1024$$ 时，点积的标准差依次涨到 $$4$$、$$\sqrt{128} \approx 11.31$$ 和 $$32$$，很容易出现绝对值二三十的分数；同除以 $$\sqrt{d}$$ 后，标准差重新拉回 $$1$$ 附近。
+为什么要除以 $$\sqrt{d}$$，拆开 [式](#eq-dot) 的求和项 $$\sum_{i=1}^d q_i k_i$$ 做一次理想化估算就能看清。按 Transformer 原论文的假设，设 $$\mathbf{q}$$ 和 $$\mathbf{k}$$ 的全部 $$2d$$ 个分量彼此相互独立，且各自均值为 $$0$$、方差为 $$1$$（无需假设同分布）。那么单项乘积 $$q_i k_i$$ 的均值仍为 $$0$$，方差为 $$1$$，不同下标的乘积项之间也相互独立；把这 $$d$$ 项加起来，总和 $$\mathbf{q}^\top \mathbf{k}$$ 的均值还是 $$0$$，但方差累加到了 $$d$$，标准差随之放大为 $$\sqrt{d}$$（第八篇讲期望与方差时会完整推一遍这步计算）。当头维度 $$d = 16, 128, 1024$$ 时，点积的标准差依次涨到 $$4$$、$$\sqrt{128} \approx 11.31$$ 和 $$32$$，很容易出现绝对值二三十的分数；同除以 $$\sqrt{d}$$ 后，标准差重新拉回 $$1$$。
 
-如果不做这一步缩放，分数之间的绝对差距会被指数函数 $$\exp(s_j)$$ 急剧放大，导致 softmax 输出几乎全部集中到最大的那一两项上（例如两个原本只差 $$1$$ 个标准差的候选位置，在 $$d = 128$$ 下未缩放分数相差约 $$11.31$$，经指数放大后权重比高达 $$e^{11.31} \approx 8.2 \times 10^4$$ 倍，其余位置的权重几乎全被挤成 $$0$$）；一旦 softmax 落进这种接近 0 或 1 的极端区域，它对输入分数的导数就会趋近于 0（第五篇推链式法则时会算出具体导数式），反向传播信号变弱，模型很难训练得动。另外在自回归生成阶段，KV Cache 里存的就是历史所有 token 的键和值，每解码一个新 token 都要拿当前 $$\mathbf{q}$$ 与缓存里成千上万个历史 $$\mathbf{k}$$ 逐一算点积，上下文越长，读取历史键值做点积的访存开销越大。
+如果不做这一步缩放，分数之间的绝对差距会被指数函数 $$\exp(s_j)$$ 急剧放大：一旦某个候选位置的分数显著领先其余所有位置（例如仅有两个候选位置、原本只差 $$1$$ 个标准差时，在 $$d = 128$$ 下未缩放分数相差约 $$11.31$$，经指数放大后权重比高达 $$e^{11.31} \approx 8.2 \times 10^4$$ 倍，领先项权重接近 $$1$$、另一项接近 $$0$$），softmax 就落进了接近独热分布的极端饱和区，此时输出权重对输入分数微调的变化率趋近于 $$0$$，反向传播梯度随之衰减，模型很难训练得动。另外在自回归生成阶段，KV Cache 里存的就是历史所有 token 的键和值，每解码一个新 token 都要拿当前 $$\mathbf{q}$$ 与缓存里成千上万个历史 $$\mathbf{k}$$ 逐一算点积，上下文越长，读取历史键值做点积的访存开销越大。
 
 ### 归一化向量与语义检索
 
-在检索增强生成（RAG）、文本去重和聚类里，需要比较查询句子与成百上千段候选文本的语义接近程度。如果直接拿未经处理的隐藏向量算点积，长度偏大的向量会像[前面长向量 $$\mathbf{c}$$ 的例子](#ref-long-vec-example)那样凭模长占优。因此专用文本 embedding 模型通常在输出层显式做一次 L2 归一化（[式](#eq-norm-unit)），把所有文本向量都约束到单位超球面上。归一化一旦提前算好存进向量库，检索时只需做一次矩阵乘法 $$\hat{\mathbf{q}}^\top \hat{D}^\top$$，算出来的每个内积直接就是纯粹比较方向的余弦相似度（[式](#eq-cos-sim)）。
+在检索增强生成（RAG）、文本去重和聚类里，需要比较查询句子与成百上千段候选文本的语义接近程度。如果直接拿未经处理的隐藏向量算点积，在方向大致同侧（点积为正）的候选中，长度偏大的向量会像[前面长向量 $$\mathbf{c}$$ 的例子](#ref-long-vec-example)那样凭模长占优。因此专用文本 embedding 模型通常对非零输出向量显式做一次 L2 归一化（[式](#eq-norm-unit)），把所有文本向量都约束到单位超球面上。把 $$N$$ 条归一化候选向量按行排成矩阵 $$\hat{D} \in \mathbb{R}^{N \times d}$$ 提前存进向量库，检索时拿归一化查询向量 $$\hat{\mathbf{q}} \in \mathbb{R}^d$$ 做一次矩阵乘法 $$\hat{\mathbf{q}}^\top \hat{D}^\top$$，算出来的 $$N$$ 个内积就是纯粹比较方向的余弦相似度（[式](#eq-cos-sim)）。
 
 ### RMSNorm 的几何动作
 
-LLaMA、Qwen 等主流架构在每个注意力层和前馈层入口都用 RMSNorm（均方根归一化）稳定激活尺度。对 $$d$$ 维隐藏向量 $$\mathbf{h}$$，定义为
+LLaMA、Qwen 等主流架构在每个注意力层和前馈层入口都用 RMSNorm（均方根归一化）稳定激活尺度。对 $$d$$ 维隐藏向量 $$\mathbf{h}$$，工程实现定义为
 
 $$
-\mathrm{RMSNorm}(\mathbf{h}) = \frac{\mathbf{h}}{\sqrt{\frac{1}{d}\sum_{i=1}^{d} h_i^2 + \epsilon}} \odot \mathbf{g}, \qquad
-\mathrm{RMS}(\mathbf{h}) = \sqrt{\frac{1}{d}\sum_{i=1}^{d} h_i^2} = \frac{\lVert \mathbf{h} \rVert_2}{\sqrt{d}}
+\begin{aligned}
+\mathrm{RMSNorm}(\mathbf{h}) &= \frac{\mathbf{h}}{\sqrt{\frac{1}{d}\sum_{i=1}^{d} h_i^2 + \epsilon}} \odot \mathbf{g}, \\
+\mathrm{RMS}(\mathbf{h}) &= \sqrt{\frac{1}{d}\sum_{i=1}^{d} h_i^2} = \frac{\lVert \mathbf{h} \rVert_2}{\sqrt{d}}
+\end{aligned}
 $$
 {: #eq-rmsnorm }
 
-其中 $$\epsilon$$（如 $$10^{-6}$$）是防止零向量除零的极小常数，$$\mathbf{g} \in \mathbb{R}^d$$ 是可学习的逐维缩放参数。忽略极小的 $$\epsilon$$ 时，分母恰好等于 L2 范数除以 $$\sqrt{d}$$，把式子拆成前后两步看几何动作非常清楚：
+其中 $$\epsilon > 0$$（如 $$10^{-6}$$，原论文理想公式未写 $$\epsilon$$，实际代码加上它防止零向量除零）是数值稳定常数，$$\mathbf{g} \in \mathbb{R}^d$$ 是可学习的逐维缩放参数。对满足 $$\lVert \mathbf{h} \rVert_2^2 \gg d\epsilon$$ 的非零向量 $$\mathbf{h}$$，忽略极小的 $$\epsilon$$ 时分母等于 L2 范数除以 $$\sqrt{d}$$（零向量输入时输出仍为零向量），把式子拆成前后两步看几何动作非常清楚：
 
-1. 第一步算 $$\mathbf{h} / \mathrm{RMS}(\mathbf{h}) = \sqrt{d} \cdot (\mathbf{h} / \lVert \mathbf{h} \rVert_2) = \sqrt{d}\,\hat{\mathbf{h}}$$。它保持 $$\mathbf{h}$$ 的方向丝毫不变，不管输入向量原本有多长或多短，统一把终点拉回到半径为 $$\sqrt{d}$$ 的球面上（使每个分量的均方值恢复到 $$1$$ 左右），防止经过几十层矩阵乘法后向量模长失控放大或衰减归零。以 $$d = 4$$ 的 $$\mathbf{h} = [1, -2, 2, 4]^\top$$ 为例，$$\lVert \mathbf{h} \rVert_2 = 5$$，$$\mathrm{RMS}(\mathbf{h}) = 5 / \sqrt{4} = 2.5$$，除完得到 $$[0.4, -0.8, 0.8, 1.6]^\top$$，核对它的 L2 范数正好等于 $$\sqrt{4} = 2$$。
-2. 第二步逐元素乘以 $$\mathbf{g}$$，完全等价于左乘[第一篇讲过的对角矩阵](/notes/math-01-vectors-matrices/#ref-diag-matrix) $$\mathrm{diag}(g_1, \dots, g_d)$$，沿着各个坐标轴方向单独调节拉伸比例（乘完 $$\mathbf{g}$$ 后终点一般离开半径为 $$\sqrt{d}$$ 的球面）。
+1. 第一步算 $$\mathbf{h} / \mathrm{RMS}(\mathbf{h}) = \sqrt{d} \cdot (\mathbf{h} / \lVert \mathbf{h} \rVert_2) = \sqrt{d}\,\hat{\mathbf{h}}$$。它保持非零向量 $$\mathbf{h}$$ 的方向不变，不管输入向量原本有多长或多短，统一把终点拉回到半径为 $$\sqrt{d}$$ 的球面上（使全部 $$d$$ 个分量的平方平均值等于 $$1$$），抑制经过几十层矩阵乘法后向量模长失控放大或过快缩小。以 $$d = 4$$ 的 $$\mathbf{h} = [1, -2, 2, 4]^\top$$ 为例，$$\lVert \mathbf{h} \rVert_2 = 5$$，$$\mathrm{RMS}(\mathbf{h}) = 5 / \sqrt{4} = 2.5$$，忽略 $$\epsilon$$ 除完得到 $$[0.4, -0.8, 0.8, 1.6]^\top$$，核对它的 L2 范数正好等于 $$\sqrt{4} = 2$$。
+2. 第二步逐元素乘以 $$\mathbf{g}$$，完全等价于左乘[第一篇讲过的对角矩阵](/notes/math-01-vectors-matrices/#ref-diag-matrix) $$\mathrm{diag}(g_1, \dots, g_d)$$，沿着各个坐标轴方向单独调节缩放系数（当各维 $$g_i$$ 不全相等时，乘完 $$\mathbf{g}$$ 既可能改变长度也可能改变方向，终点一般离开半径为 $$\sqrt{d}$$ 的球面）。
 
 下表把本篇出现的几组度量与投影概念放在一起做汇总对比：
 
 | 概念 | 公式（列向量） | 结果类型 | 几何含义与典型用途 |
 | --- | --- | --- | --- |
-| 点积 | $$\mathbf{x}^\top \mathbf{y} = \sum_i x_i y_i$$ | 标量 | $$\lVert \mathbf{x} \rVert_2 \lVert \mathbf{y} \rVert_2 \cos\theta$$，同时计入方向与长度；注意力原始打分 |
-| L1 / L2 / L∞ 范数 | $$\sum \lvert x_i \rvert$$、$$\sqrt{\sum x_i^2}$$、$$\max \lvert x_i \rvert$$ | 非负标量 | 等距圈依次为菱形、正圆、正方形；度量向量幅值、正则化与离群值分析 |
-| 余弦相似度 | $$\hat{\mathbf{x}}^\top \hat{\mathbf{y}} = \dfrac{\mathbf{x}^\top \mathbf{y}}{\lVert \mathbf{x} \rVert_2 \lVert \mathbf{y} \rVert_2}$$ | $$[-1, 1]$$ 标量 | 剥离长度只看夹角方向；embedding 语义检索与聚类 |
-| 正交矩阵 | $$Q^\top Q = I$$（方阵时 $$Q^{-1} = Q^\top$$） | $$n \times n$$ 矩阵 | 保持长度与夹角不变，对空间做刚体旋转或镜像翻转 |
-| 直线正交投影矩阵 | $$P = \mathbf{q}\mathbf{q}^\top = \dfrac{\mathbf{b}\mathbf{b}^\top}{\mathbf{b}^\top \mathbf{b}}$$ | $$n \times n$$ 秩 1 矩阵 | 满足 $$P^\top = P$$、$$P^2 = P$$，把整个空间垂直压到直线 $$\mathbf{b}$$ 上找最近点 |
+| 点积 | $$\mathbf{x}^\top \mathbf{y} = \sum_i x_i y_i$$ | 标量 | 非零时等于 $$\lVert \mathbf{x} \rVert_2 \lVert \mathbf{y} \rVert_2 \cos\theta$$，同时计入方向与长度；注意力原始打分 |
+| L1 / L2 / L∞ 范数 | $$\sum \lvert x_i \rvert$$、$$\sqrt{\sum x_i^2}$$、$$\max \lvert x_i \rvert$$ | 非负标量 | $$r > 0$$ 等距圈依次为菱形、正圆、正方形；度量幅值、正则化与取值范围检查 |
+| 余弦相似度 | $$\hat{\mathbf{x}}^\top \hat{\mathbf{y}} = \dfrac{\mathbf{x}^\top \mathbf{y}}{\lVert \mathbf{x} \rVert_2 \lVert \mathbf{y} \rVert_2}$$（$$\mathbf{x}, \mathbf{y} \ne \mathbf{0}$$） | $$[-1, 1]$$ 标量 | 剥离长度只看夹角方向；embedding 语义检索与聚类 |
+| 正交矩阵 | $$Q^\top Q = I$$（方阵时 $$Q^{-1} = Q^\top$$） | $$n \times n$$ 矩阵 | 保持长度与夹角不变的正交变换（$$\det Q = \pm 1$$ 保持或反转定向） |
+| 直线正交投影矩阵 | $$P = \mathbf{q}\mathbf{q}^\top = \dfrac{\mathbf{b}\mathbf{b}^\top}{\mathbf{b}^\top \mathbf{b}}$$（$$\mathbf{b} \ne \mathbf{0},\; \mathbf{q} = \hat{\mathbf{b}}$$） | $$n \times n$$ 秩 1 矩阵 | 满足 $$P^\top = P$$、$$P^2 = P$$，把整个空间垂直压到直线 $$\mathbf{b}$$ 上找最近点 |
 
 ## 参考资料
 
-- Gilbert Strang，Introduction to Linear Algebra，第 6 版，第 1.2 节 Lengths and Angles from Dot Products、第 4.2 节 Projections、第 4.4 节 Orthogonal Bases and Gram-Schmidt。
-- Marc Peter Deisenroth 等，[Mathematics for Machine Learning](https://mml-book.github.io/)，第 3 章 Analytic Geometry：3.1 Norms、3.2 Inner Products、3.4 Angles and Orthogonality、3.7 Rotations、3.8 Orthogonal Projections。
+- Gilbert Strang，Introduction to Linear Algebra，第 6 版，第 1.2 节 Lengths and Angles from Dot Products、第 4.2 节 Projections onto Lines and Subspaces、第 4.4 节 Orthonormal Bases and Gram-Schmidt。
+- Marc Peter Deisenroth 等，[Mathematics for Machine Learning](https://mml-book.github.io/)，第 3 章 Analytic Geometry：3.1 Norms、3.2 Inner Products、3.4 Angles and Orthogonality、3.8 Orthogonal Projections、3.9 Rotations。
 - Ian Goodfellow 等，[Deep Learning](https://www.deeplearningbook.org/)，第 2.5 节 Norms、第 2.6 节 Special Kinds of Matrices and Vectors。
 - 3Blue1Brown，[Essence of linear algebra](https://www.3blue1brown.com/topics/linear-algebra) 第 9 集：Dot products and duality。
 - Ashish Vaswani 等，[Attention Is All You Need](https://arxiv.org/abs/1706.03762)，NeurIPS 2017，第 3.2.1 节 Scaled Dot-Product Attention。

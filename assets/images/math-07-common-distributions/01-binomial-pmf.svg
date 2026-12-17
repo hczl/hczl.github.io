@@ -24,36 +24,36 @@
   <line x1="66" y1="226" x2="448" y2="226" stroke="#8b94a3" stroke-width="1.2"/>
 
   <!-- Bars k = 0..8 at centers 90 + 42*k, width 22 -->
-  <rect x="79" y="225" width="22" height="1" rx="1" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
+  <rect x="79" y="225.67" width="22" height="0.33" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
   <text x="90" y="243" font-size="11" fill="#242c39" text-anchor="middle">0</text>
 
-  <rect x="121" y="222" width="22" height="4" rx="1.5" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
+  <rect x="121" y="222.07" width="22" height="3.93" rx="1.5" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
   <text x="132" y="243" font-size="11" fill="#242c39" text-anchor="middle">1</text>
 
-  <rect x="163" y="205.4" width="22" height="20.6" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
+  <rect x="163" y="205.36" width="22" height="20.64" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
   <text x="174" y="243" font-size="11" fill="#242c39" text-anchor="middle">2</text>
 
-  <rect x="205" y="164.0" width="22" height="62.0" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
+  <rect x="205" y="164.07" width="22" height="61.93" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
   <text x="216" y="158" font-size="10" fill="#68717e" text-anchor="middle">0.124</text>
   <text x="216" y="243" font-size="11" fill="#242c39" text-anchor="middle">3</text>
 
-  <rect x="247" y="109.9" width="22" height="116.1" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.3"/>
+  <rect x="247" y="109.88" width="22" height="116.12" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.3"/>
   <text x="258" y="104" font-size="10" fill="#2453db" text-anchor="middle">0.232</text>
   <text x="258" y="243" font-size="11" fill="#242c39" text-anchor="middle">4</text>
 
-  <rect x="289" y="86.6" width="22" height="139.4" rx="2" fill="#2453db" stroke="#2453db" stroke-width="1.3"/>
-  <text x="300" y="80" font-size="10.5" fill="#2453db" text-anchor="middle" font-weight="600">0.279</text>
+  <rect x="289" y="86.65" width="22" height="139.35" rx="2" fill="#2453db" stroke="#2453db" stroke-width="1.3"/>
+  <text x="300" y="70" font-size="10.5" fill="#2453db" text-anchor="middle" font-weight="600">0.279</text>
   <text x="300" y="243" font-size="11" fill="#2453db" text-anchor="middle" font-weight="600">5</text>
 
-  <rect x="331" y="121.5" width="22" height="104.5" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.3"/>
+  <rect x="331" y="121.49" width="22" height="104.51" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.3"/>
   <text x="342" y="115" font-size="10" fill="#2453db" text-anchor="middle">0.209</text>
   <text x="342" y="243" font-size="11" fill="#242c39" text-anchor="middle">6</text>
 
-  <rect x="373" y="181.2" width="22" height="44.8" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
+  <rect x="373" y="181.21" width="22" height="44.79" rx="2" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
   <text x="384" y="175" font-size="10" fill="#68717e" text-anchor="middle">0.090</text>
   <text x="384" y="243" font-size="11" fill="#242c39" text-anchor="middle">7</text>
 
-  <rect x="415" y="217.6" width="22" height="8.4" rx="1.5" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
+  <rect x="415" y="217.60" width="22" height="8.40" rx="1.5" fill="#dce6fd" stroke="#2453db" stroke-width="1.2"/>
   <text x="426" y="243" font-size="11" fill="#242c39" text-anchor="middle">8</text>
 
   <text x="246" y="272" font-size="11.5" fill="#68717e" text-anchor="middle">单点质量 p(k) = P(S₈ = k)，9 根立柱高度之和 ∑ p(k) = 1.00</text>
@@ -108,8 +108,8 @@
   <circle cx="896" cy="76.0" r="3" fill="#2453db"/>
 
   <!-- Jump callout -->
-  <text x="758" y="143" font-size="11" fill="#c84b31" text-anchor="end" font-weight="600">k = 5 处跃升高度 = p(5) = 0.279</text>
-  <text x="646" y="114" font-size="11" fill="#2453db" text-anchor="middle">F(5) = 0.685，F(8) = 1.000</text>
+  <text x="758" y="143" font-size="11" fill="#c84b31" text-anchor="end" font-weight="600">k = 5 处跃升高度 = p(5) ≈ 0.279</text>
+  <text x="646" y="114" font-size="11" fill="#2453db" text-anchor="middle">F(5) ≈ 0.685，F(8) = 1.000</text>
 
   <!-- X-axis labels -->
   <text x="560" y="243" font-size="11" fill="#242c39" text-anchor="middle">0</text>
@@ -122,5 +122,5 @@
   <text x="854" y="243" font-size="11" fill="#242c39" text-anchor="middle">7</text>
   <text x="896" y="243" font-size="11" fill="#242c39" text-anchor="middle">8</text>
 
-  <text x="714" y="272" font-size="11.5" fill="#68717e" text-anchor="middle">每经过一个整数 k 向上跳起 p(k)，从 0 单调递增到 1</text>
+  <text x="714" y="272" font-size="11.5" fill="#68717e" text-anchor="middle">每经过一个整数 k 向上跳起 p(k)，从 0 单调不减到 1</text>
 </svg>

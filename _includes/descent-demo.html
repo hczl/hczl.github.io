@@ -1,0 +1,46 @@
+{%- assign demo = site.data.kv_demo[include.id] -%}
+<link rel="stylesheet" href="{{ '/assets/kv-demo.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/descent-demo.css' | relative_url }}">
+<figure class="kv-demo gd-demo" id="{{ include.id }}" data-step="{{ demo.step }}" data-steps="{{ demo.steps }}">
+  <p class="kv-demo-title">{{ demo.title }}</p>
+  <p class="kv-demo-fallback">{{ demo.fallback }}</p>
+  <div class="gd-lab" hidden>
+    <div class="gd-settings">
+      <label>学习率 η <output>{{ demo.rate }}</output>
+        <input type="range" name="rate" aria-label="两种方法的学习率" min="0.01" max="0.11" step="0.001" value="{{ demo.rate }}">
+      </label>
+      <label>动量系数 β <output>{{ demo.momentum }}</output>
+        <input type="range" name="momentum" aria-label="动量法的动量系数" min="0" max="0.9" step="0.05" value="{{ demo.momentum }}">
+      </label>
+    </div>
+    <div class="gd-charts">
+      {% for method in demo.methods %}
+      <div class="gd-chart">
+        <strong>{{ method }}</strong>
+        <svg viewBox="0 0 292 266" role="img" aria-label="{{ method }}在等高线上的更新轨迹">
+          <svg x="30" y="6" width="234" height="234" overflow="hidden">
+            <g class="gd-lines"></g>
+            <polyline class="gd-path"/>
+            <g class="gd-dots"></g>
+            <circle class="gd-point" r="5"/>
+          </svg>
+          <g class="gd-ticks"></g>
+        </svg>
+        <div class="gd-coords"></div>
+        <div>损失 <b class="gd-loss"></b></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="kvd-controls">
+      <button type="button" class="kvd-btn kvd-primary gd-play">播放</button>
+      <button type="button" class="kvd-btn gd-prev" aria-label="上一步">上一步</button>
+      <span class="kvd-counter" aria-live="polite"></span>
+      <button type="button" class="kvd-btn gd-next" aria-label="下一步">下一步</button>
+      <button type="button" class="kvd-btn gd-reset">重置</button>
+    </div>
+  </div>
+  {%- if include.caption %}
+  <figcaption>{{ include.caption | escape }}</figcaption>
+  {%- endif %}
+</figure>
+<script src="{{ '/assets/descent-demo.js' | relative_url }}" defer></script>

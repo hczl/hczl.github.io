@@ -43,7 +43,7 @@ $$
 \mathbf{x} = \begin{bmatrix} x_1 \\ x_2 \\ \vdots \\ x_n \end{bmatrix} \in \mathbb{R}^n
 $$
 
-$$\mathbb{R}^n$$ 表示全体 $$n$$ 维实向量构成的空间。在模型里，一个词经过嵌入层后常表示成 4096 个浮点数排成的向量；放到二维平面或三维空间里，同一个向量可以画成从坐标原点 $$(0, 0)$$ 出发、终点指在 $$(x_1, x_2)$$ 的一根箭头。高维空间虽然画不出来，但下面在二维平面上看到的几何规律可以原样搬过去。
+$$\mathbb{R}^n$$ 表示全体 $$n$$ 维实向量构成的空间。在模型里，一个词经过嵌入层后常表示成 4096 个浮点数排成的向量；放到二维平面上，二元向量可以画成从坐标原点 $$(0, 0)$$ 出发、终点指在 $$(x_1, x_2)$$ 的一根箭头（三维空间里则从 $$(0, 0, 0)$$ 指向 $$(x_1, x_2, x_3)$$）。高维空间虽然画不出来，但下面在二维平面上看到的几何规律可以原样推广过去。
 
 向量之间只定义两种最基础的运算：向量加法把对应位置的分量相加（几何上把两根箭头首尾相接，或拼成平行四边形的对角线），标量数乘把每个分量同乘一个实数 $$c$$（几何上沿着原直线拉长、缩短，$$c < 0$$ 时调转箭头方向）：
 
@@ -69,8 +69,10 @@ $$
 称为这组向量的线性组合。让系数 $$c_1, \dots, c_k$$ 取遍所有实数，所能到达的全部终点构成了这组向量张成的空间（span）。在二维平面里拿两根向量做线性组合，会出现三种情形：
 
 1. 两根向量不共线，例如 $$\mathbf{a}_1 = [2, 1]^\top$$ 和 $$\mathbf{a}_2 = [-1, 1]^\top$$。调节两个系数 $$c_1, c_2$$，组出来的箭头终点能铺满整个二维平面。此时谁也没法由另一根单独倍乘出来，称为线性无关。
-2. 两根向量落在同一条直线上，例如 $$[1, 1]^\top$$ 和 $$[-1, -1]^\top$$。因为第二根只是第一根乘以 $$-1$$，无论怎么调系数，$$c_1[1, 1]^\top + c_2[-1, -1]^\top = (c_1 - c_2)[1, 1]^\top$$ 永远被困在 $$45^\circ$$ 这一条直线上，多出来的第二根向量没有提供新的方向，称为线性相关。
-3. 两根都是零向量 $$[0, 0]^\top$$，怎么组合都留在原点。
+2. 两根向量共线且至少有一根非零，例如 $$[1, 1]^\top$$ 和 $$[-1, -1]^\top$$（或其中一根是零向量）。因为第二根只是第一根乘以 $$-1$$，无论怎么调系数，$$c_1[1, 1]^\top + c_2[-1, -1]^\top = (c_1 - c_2)[1, 1]^\top$$ 永远被困在过原点的 $$45^\circ$$ 直线上，多出来的第二根向量没有提供新的方向，称为线性相关。
+3. 两根都是零向量 $$[0, 0]^\top$$，怎么组合都留在原点，同样属于线性相关。
+
+对一般维度的向量组 $$\mathbf{v}_1, \dots, \mathbf{v}_k$$，若方程 $$c_1 \mathbf{v}_1 + \cdots + c_k \mathbf{v}_k = \mathbf{0}$$ 只有系数全取 $$0$$ 这一组解，就称这组向量线性无关；只要存在不全为 $$0$$ 的系数能把它们配成零向量，就称线性相关。
 
 ## 矩阵与空间线性变换
 
@@ -83,16 +85,16 @@ f(\mathbf{x} + \mathbf{y}) = f(\mathbf{x}) + f(\mathbf{y}), \qquad f(c\,\mathbf{
 $$
 {: #eq-linear-def }
 
-就称 $$f$$ 为线性变换。把这两条代数式翻译成二维网格上的视觉画面，就是三条直观特征：坐标原点固定不动（$$f(\mathbf{0}) = \mathbf{0}$$），直线变过去仍然是直线，原本平行且等距的网格线变过去依然保持平行且等距。像绕原点旋转、沿某方向拉伸、镜像翻转、水平剪切都是线性变换；而把整张网格平移一段距离（原点动了），或者把直线掰弯（如平方、正弦），就不再是线性变换。
+就称 $$f$$ 为线性变换。在未发生降维退化的二维平面变换里，这两条代数式对应三条直观视觉特征：坐标原点固定不动（$$f(\mathbf{0}) = \mathbf{0}$$），直线变过去仍然是直线，原本平行且等距的网格线变过去依然保持平行且等距（若发生降维退化，部分直线可能缩成一个点，平行网格线也可能合并重合）。像绕原点旋转、沿某方向拉伸、镜像翻转、水平剪切都是线性变换；而把整张网格平移一段距离（原点动了），或者把直线掰弯（如平方、正弦），就不再是线性变换。
 
-网格保持平行等距带来了一个极省事的推论。刚才的 $$\mathbf{x} = [2, 1]^\top = 2\mathbf{e}_1 + 1\mathbf{e}_2$$ 经过线性变换 $$f$$ 后，把两条性质直接代进去：
+这两条线性性质带来了一个很省事的推论。刚才的 $$\mathbf{x} = [2, 1]^\top = 2\mathbf{e}_1 + 1\mathbf{e}_2$$ 经过线性变换 $$f$$ 后，把 [式](#eq-linear-def) 代进去：
 
 $$
 f(\mathbf{x}) = f(2\mathbf{e}_1 + 1\mathbf{e}_2) = 2\,f(\mathbf{e}_1) + 1\,f(\mathbf{e}_2)
 $$
 {: #eq-basis-decomp }
 
-变换前 $$\mathbf{x}$$ 是 $$\mathbf{e}_1$$ 的 2 倍加 $$\mathbf{e}_2$$ 的 1 倍；变换后 $$f(\mathbf{x})$$ 依然是新基向量 $$f(\mathbf{e}_1)$$ 的 2 倍加 $$f(\mathbf{e}_2)$$ 的 1 倍。这意味着要确定整个平面上无穷多个向量的去向，完全不需要逐点记录，只需要记下原来的两根标准基向量 $$\mathbf{e}_1$$ 和 $$\mathbf{e}_2$$ 各自落到了什么坐标。
+变换前 $$\mathbf{x}$$ 是 $$\mathbf{e}_1$$ 的 2 倍加 $$\mathbf{e}_2$$ 的 1 倍；变换后 $$f(\mathbf{x})$$ 依然是原基向量变换结果 $$f(\mathbf{e}_1)$$ 的 2 倍加 $$f(\mathbf{e}_2)$$ 的 1 倍（当 $$f(\mathbf{e}_1)$$ 与 $$f(\mathbf{e}_2)$$ 线性无关时，它们就构成目标平面的一组新基）。这意味着要确定整个平面上无穷多个向量的去向，不需要逐点记录，只需要记下原来的两根标准基向量 $$\mathbf{e}_1$$ 和 $$\mathbf{e}_2$$ 各自落到了什么坐标。
 {: #ref-basis-columns }
 
 具体算一遍：假设某个二维线性变换把横轴单位向量 $$\mathbf{e}_1 = [1, 0]^\top$$ 送到 $$\mathbf{a}_1 = [2, 1]^\top$$，把纵轴单位向量 $$\mathbf{e}_2 = [0, 1]^\top$$ 送到 $$\mathbf{a}_2 = [-1, 1]^\top$$。把这两个新落点作为第一列和第二列并排写进方括号，就得到了 2 行 2 列的矩阵
@@ -104,10 +106,12 @@ $$
 现在求 $$\mathbf{x} = [2, 1]^\top$$ 经过 $$A$$ 变换后的终点 $$A\mathbf{x}$$，直接拿 $$\mathbf{x}$$ 的两个坐标去组合 $$A$$ 的两列即可：
 
 $$
-A\mathbf{x} = \begin{bmatrix} 2 & -1 \\ 1 & 1 \end{bmatrix}\begin{bmatrix} 2 \\ 1 \end{bmatrix}
-= 2\begin{bmatrix} 2 \\ 1 \end{bmatrix} + 1\begin{bmatrix} -1 \\ 1 \end{bmatrix}
-= \begin{bmatrix} 4 - 1 \\ 2 + 1 \end{bmatrix}
+\begin{aligned}
+A\mathbf{x} &= \begin{bmatrix} 2 & -1 \\ 1 & 1 \end{bmatrix}\begin{bmatrix} 2 \\ 1 \end{bmatrix}
+= 2\begin{bmatrix} 2 \\ 1 \end{bmatrix} + 1\begin{bmatrix} -1 \\ 1 \end{bmatrix} \\
+&= \begin{bmatrix} 4 - 1 \\ 2 + 1 \end{bmatrix}
 = \begin{bmatrix} 3 \\ 3 \end{bmatrix}
+\end{aligned}
 $$
 
 推广到任意维度，一个 $$m$$ 行 $$n$$ 列的实矩阵记为 $$A \in \mathbb{R}^{m \times n}$$，第 $$i$$ 行第 $$j$$ 列的元素记为 $$A_{ij}$$。它的 $$n$$ 个列向量 $$\mathbf{a}_1, \dots, \mathbf{a}_n \in \mathbb{R}^m$$ 依次记录了 $$n$$ 维输入空间的 $$n$$ 根标准基向量 $$\mathbf{e}_1, \dots, \mathbf{e}_n$$ 被送到 $$m$$ 维输出空间里的坐标。对任意输入 $$\mathbf{x} \in \mathbb{R}^n$$，矩阵乘向量定义为各列的线性组合：
@@ -140,7 +144,7 @@ $$
 
 - 方阵：行数与列数相等（$$n \times n$$），输入和输出留在同一个 $$n$$ 维空间里。
 - 单位矩阵 $$I$$：主对角线上全是 1、其余位置全是 0 的方阵。它的第 $$j$$ 列就是原来的标准基向量 $$\mathbf{e}_j$$，空间纹丝不动，$$I\mathbf{x} = \mathbf{x}$$。
-- <span id="ref-diag-matrix">对角矩阵 $$\mathrm{diag}(d_1, \dots, d_n)$$：只有主对角线有非零元素。基向量都不偏转方向，只把第 $$j$$ 条坐标轴单独伸缩 $$d_j$$ 倍。</span>
+- <span id="ref-diag-matrix">对角矩阵 $$\mathrm{diag}(d_1, \dots, d_n)$$：主对角线以外的元素全为 0，把第 $$j$$ 根标准基向量变成 $$d_j \mathbf{e}_j$$，只沿各条坐标轴各自乘上系数 $$d_j$$（$$d_j < 0$$ 时沿该轴反向，$$d_j = 0$$ 时该轴分量被压成 0）。</span>
 - 转置 $$A^\top$$：把 $$A$$ 的行和列对调，$$(A^\top)_{ij} = A_{ji}$$，形状从 $$m \times n$$ 变成 $$n \times m$$。列向量 $$\mathbf{x} \in \mathbb{R}^{n \times 1}$$ 转置后就写成行向量 $$\mathbf{x}^\top \in \mathbb{R}^{1 \times n}$$。
 
 ## 行列式、逆矩阵与外积降维
@@ -154,16 +158,16 @@ $$
 $$
 {: #eq-det2 }
 
-在 $$A$$ 上，$$\det A = 2 \times 1 - (-1) \times 1 = 3$$。之所以叫“有向”倍率，是因为如果变换把 $$\mathbf{a}_1$$ 和 $$\mathbf{a}_2$$ 的左右相对朝向翻了过来（好比把透明胶片翻了个面，比如交换两列的矩阵 $$\begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}$$），行列式就会带上负号 $$\det = -1$$，绝对值依然代表面积缩放倍数。
+在 $$A$$ 上，$$\det A = 2 \times 1 - (-1) \times 1 = 3$$。之所以叫“有向”倍率，是因为如果变换把两列的左右相对朝向翻了过来（好比把透明胶片翻了个面，例如交换标准基两列的置换矩阵 $$\begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}$$ 行列式为 $$-1$$，把上面 $$A$$ 的两列对调后行列式则变为 $$-3$$），行列式就会带上负号，绝对值 $$\lvert \det A \rvert$$ 依然代表面积缩放倍数。
 
-只要 $$\det A \ne 0$$，各列就没有塌缩到更低的维度上，整个空间里的输入点和输出点一一对应。既然没有丢失信息，就一定能再做一次反向的线性变换把变形的空间原样退回去，对应的矩阵称为 $$A$$ 的逆矩阵 $$A^{-1}$$，满足
+只要 $$\det A \ne 0$$，方阵各列就没有塌缩到更低的维度上，整个空间里的输入点和输出点一一对应。由于没有丢失信息，必能再做一次反向的线性变换把变形的空间原样退回去，对应的矩阵称为 $$A$$ 的逆矩阵 $$A^{-1}$$，满足
 
 $$
 A^{-1}A = AA^{-1} = I
 $$
 {: #eq-inv }
 
-2×2 方阵当 $$ad - bc \ne 0$$ 时，逆矩阵可以直接写出显式公式 $$\frac{1}{ad - bc}\begin{bmatrix} d & -b \\ -c & a \end{bmatrix}$$。代入上面的 $$A$$ 得到
+2×2 方阵当 $$ad - bc \ne 0$$ 时，逆矩阵有显式公式 $$\frac{1}{ad - bc}\begin{bmatrix} d & -b \\ -c & a \end{bmatrix}$$。代入上面的 $$A$$ 得到
 
 $$
 A^{-1} = \frac{1}{3}\begin{bmatrix} 1 & 1 \\ -1 & 2 \end{bmatrix}
@@ -171,9 +175,9 @@ $$
 
 拿它左乘刚才算出来的输出 $$A\mathbf{x} = [3, 3]^\top$$，得到 $$\frac{1}{3}[3 + 3,\; -3 + 6]^\top = [2, 1]^\top$$，精准退回初始输入 $$\mathbf{x}$$。
 
-反过来，一旦两列落在同一条直线上（三维时三列落在同一张平面甚至同一条直线上），平行四边形瞬间被压扁成一条没有面积的线段，$$\det = 0$$。此时整个高维空间发生了降维，输出空间的实际维数称为矩阵的秩（rank）。降维后无穷多个不同的输入点会被压到同一个输出点上，信息已经合并丢失，也就不再存在逆矩阵。
+反过来，一旦两列共线（甚至两列全为零向量），平行四边形就被压扁成一条没有面积的线段（或缩成一个点），$$\det A = 0$$。此时输出空间（即矩阵各列张成的空间）的实际维数小于输入维数，这个输出空间的维数称为矩阵的秩（rank）。对 $$n$$ 阶方阵而言，可逆、$$\det A \ne 0$$ 与满秩 $$\mathrm{rank}(A) = n$$ 三者等价；发生降维后无穷多个不同的输入点会被压到同一个输出点上，信息已经合并丢失，也就不再存在逆矩阵。
 
-在线性代数和大模型里，最基本、最重要的一类降维矩阵是两个向量的外积（outer product）。设列向量 $$\mathbf{u} \in \mathbb{R}^m$$（形状 $$m \times 1$$）和列向量 $$\mathbf{v} \in \mathbb{R}^n$$，把 $$\mathbf{v}$$ 转置成行向量 $$\mathbf{v}^\top$$（形状 $$1 \times n$$）。如果算行乘列 $$\mathbf{u}^\top \mathbf{v}$$（当 $$m = n$$ 时），得到的是一个标量点积；把顺序反过来算列乘行 $$\mathbf{u}\mathbf{v}^\top$$，根据形状规则 $$(m \times 1)(1 \times n) = m \times n$$，结果会撑开成一张 $$m \times n$$ 的矩阵，第 $$i$$ 行第 $$j$$ 列的元素就是 $$u_i v_j$$。
+在线性代数和大模型里，最基本的一类低秩矩阵是两个向量的外积（outer product）。设列向量 $$\mathbf{u} \in \mathbb{R}^m$$（形状 $$m \times 1$$）和列向量 $$\mathbf{v} \in \mathbb{R}^n$$，把 $$\mathbf{v}$$ 转置成行向量 $$\mathbf{v}^\top$$（形状 $$1 \times n$$）。如果把 $$\mathbf{u}$$ 转置与 $$\mathbf{v}$$ 算行乘列 $$\mathbf{u}^\top \mathbf{v}$$（当 $$m = n$$ 时），得到的是一个标量点积；如果改用列向量 $$\mathbf{u}$$ 左乘行向量 $$\mathbf{v}^\top$$ 算 $$\mathbf{u}\mathbf{v}^\top$$，根据形状规则 $$(m \times 1)(1 \times n) = m \times n$$，结果会撑开成一张 $$m \times n$$ 的矩阵，第 $$i$$ 行第 $$j$$ 列的元素就是 $$u_i v_j$$。
 {: #ref-outer-def }
 
 取 $$\mathbf{u} = [1, 1]^\top$$、$$\mathbf{v} = [1, -1]^\top$$ 具体算一张 2×2 的外积矩阵：
@@ -189,7 +193,7 @@ $$
 M\mathbf{x} = (\mathbf{u}\mathbf{v}^\top)\mathbf{x} = \mathbf{u}(\mathbf{v}^\top \mathbf{x}) = (x_1 - x_2)\begin{bmatrix} 1 \\ 1 \end{bmatrix}
 $$
 
-括号里的 $$\mathbf{v}^\top \mathbf{x} = x_1 - x_2$$ 只是一个标量，用来读取输入向量沿 $$\mathbf{v}$$ 方向的数值；随后再拿这个标量去伸缩固定向量 $$\mathbf{u}$$。因此，任何非零外积矩阵 $$\mathbf{u}\mathbf{v}^\top$$ 做的都是一条秩为 1 的单通道变换：先把整个输入空间压缩成一维读数，再全部投放到输出空间的同一条直线 $$\mathbf{u}$$ 上。代入 $$\mathbf{x} = [2, 1]^\top$$ 得到 $$M\mathbf{x} = [1, 1]^\top$$；若把输入换成 $$[3, 2]^\top$$ 或 $$[1, 0]^\top$$，只要满足 $$x_1 - x_2 = 1$$，输出全都会重叠在 $$[1, 1]^\top$$ 同一个点上。
+括号里的 $$\mathbf{v}^\top \mathbf{x} = x_1 - x_2$$ 只是一个标量，用来读取输入向量沿 $$\mathbf{v}$$ 方向的数值（下一篇会看到它等于有向投影长度乘以 $$\mathbf{v}$$ 自身的长度）；随后再拿这个标量去伸缩固定向量 $$\mathbf{u}$$。因此，任意两个非零向量的外积矩阵 $$\mathbf{u}\mathbf{v}^\top$$ 秩都等于 1（若任一向量为零则得到秩为 0 的零矩阵）：当输入维数 $$n > 1$$ 时，它先把整个输入空间压缩成一维标量读数，再全部投放到输出空间的同一条直线 $$\mathbf{u}$$ 上。代入 $$\mathbf{x} = [2, 1]^\top$$ 得到 $$M\mathbf{x} = [1, 1]^\top$$；若把输入换成 $$[3, 2]^\top$$ 或 $$[1, 0]^\top$$，只要满足 $$x_1 - x_2 = 1$$，输出全都会重叠在 $$[1, 1]^\top$$ 同一个点上。
 
 下面的交互动画把线性组合、基向量落点、逆矩阵还原、外积秩 1 降维以及下一节要讲的矩阵复合放在同一张画布里，可以逐步播放或拖动金色圆点测试不同输入位置：
 
@@ -219,53 +223,57 @@ $$
 
 2. 按单个元素读：$$C_{ij}$$ 是左矩阵第 $$i$$ 行与右矩阵第 $$j$$ 列对应相乘再求和。例如左上角 $$C_{11} = 1 \times 5 + 2 \times 7 = 19$$，右下角 $$C_{22} = 3 \times 6 + 4 \times 8 = 50$$。
 
-3. 按外积之和（$$k$$ 条秩 1 通道叠加）读：对照上面的 [式](#eq-matmul-elem)，如果不等单个位置把 $$k$$ 项加完，而是先固定下标 $$l$$，把 $$A_{il} B_{lj}$$ 在整张表所有 $$(i, j)$$ 位置上一次铺开，得到的恰好是 $$A$$ 的第 $$l$$ 列 $$\mathbf{a}_l$$ 与 $$B$$ 的第 $$l$$ 行 $$\mathbf{b}_l^\top$$ 的外积矩阵 $$\mathbf{a}_l \mathbf{b}_l^\top$$。去掉元素下标 $$(i, j)$$，把这 $$k$$ 张秩 1 矩阵加起来就是整张结果矩阵 $$C$$：
+3. 按外积之和读：对照上面的 [式](#eq-matmul-elem)，如果不等单个位置把 $$k$$ 项加完，而是先固定下标 $$l$$，把 $$A_{il} B_{lj}$$ 在整张表所有 $$(i, j)$$ 位置上一次铺开，得到的恰好是 $$A$$ 的第 $$l$$ 列 $$\mathbf{a}_l$$ 与 $$B$$ 的第 $$l$$ 行 $$\mathbf{r}_l^\top$$（为与前面的列向量 $$\mathbf{b}_j$$ 区分，这里把 $$B$$ 的第 $$l$$ 行记作 $$\mathbf{r}_l^\top$$）的外积矩阵 $$\mathbf{a}_l \mathbf{r}_l^\top$$。去掉元素下标 $$(i, j)$$，把这 $$k$$ 张秩不超过 1 的外积矩阵加起来就是整张结果矩阵 $$C$$：
 
    $$
-   C = \sum_{l=1}^{k} \mathbf{a}_l \mathbf{b}_l^\top
+   C = \sum_{l=1}^{k} \mathbf{a}_l \mathbf{r}_l^\top
    $$
    {: #eq-matmul-outer }
 
    代入 $$PQ$$ 验算：
 
    $$
+   \begin{aligned}
    \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}\begin{bmatrix} 5 & 6 \\ 7 & 8 \end{bmatrix}
-   = \begin{bmatrix} 1 \\ 3 \end{bmatrix}\begin{bmatrix} 5 & 6 \end{bmatrix}
-   + \begin{bmatrix} 2 \\ 4 \end{bmatrix}\begin{bmatrix} 7 & 8 \end{bmatrix}
-   = \begin{bmatrix} 5 & 6 \\ 15 & 18 \end{bmatrix}
+   &= \begin{bmatrix} 1 \\ 3 \end{bmatrix}\begin{bmatrix} 5 & 6 \end{bmatrix}
+   + \begin{bmatrix} 2 \\ 4 \end{bmatrix}\begin{bmatrix} 7 & 8 \end{bmatrix} \\
+   &= \begin{bmatrix} 5 & 6 \\ 15 & 18 \end{bmatrix}
    + \begin{bmatrix} 14 & 16 \\ 28 & 32 \end{bmatrix}
    = \begin{bmatrix} 19 & 22 \\ 43 & 50 \end{bmatrix}
+   \end{aligned}
    $$
 
-   第三篇讲 SVD 和低秩压缩时会反复用到这种读法：把大矩阵写成若干个外积之和，每一项都是一条独立的秩 1 通道，删掉权重微弱的通道就能用窄矩阵近似原矩阵。
+   第三篇讲奇异值分解（SVD）和低秩压缩时会再次用到外积求和：普通矩阵乘法拆出的外积项之间可能彼此相关甚至相互抵消，而 SVD 能把任意矩阵拆成一组正交方向上的秩 1 外积之和，届时删掉奇异值较小的项就能用窄矩阵近似原矩阵。
 
 借助“连续空间变换”的直观，矩阵乘法里三条和普通数字乘法不同的性质就很容易核对：
 
-1. 一般不满足交换律，$$AB \ne BA$$，而且作用顺序是从右往左。拿上面动画第 5、6 步里的水平剪切矩阵 $$B = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}$$ 和逆时针旋转 90° 矩阵 $$R = \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix}$$ 对比：
+1. 同阶方阵相乘一般不满足交换律，$$AB \ne BA$$（一般矩形矩阵调换顺序后甚至可能维度不匹配或结果形状改变），而且作用顺序是从右往左。拿上面动画第 5、6 步里的水平剪切矩阵 $$B = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}$$ 和逆时针旋转 90° 矩阵 $$R = \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix}$$ 对比：
 
    $$
-   RB = \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix}\begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix} = \begin{bmatrix} 0 & -1 \\ 1 & 1 \end{bmatrix}, \qquad
-   BR = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}\begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix} = \begin{bmatrix} 1 & -1 \\ 1 & 0 \end{bmatrix}
+   \begin{aligned}
+   RB &= \begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix}\begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix} = \begin{bmatrix} 0 & -1 \\ 1 & 1 \end{bmatrix}, \\
+   BR &= \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}\begin{bmatrix} 0 & -1 \\ 1 & 0 \end{bmatrix} = \begin{bmatrix} 1 & -1 \\ 1 & 0 \end{bmatrix}
+   \end{aligned}
    $$
 
    写 $$RB\mathbf{x} = R(B\mathbf{x})$$ 时，离向量 $$\mathbf{x}$$ 更近的 $$B$$ 先作用：先把 $$[2, 1]^\top$$ 水平推到 $$[3, 1]^\top$$，再转 90° 停在 $$[-1, 3]^\top$$；反过来 $$BR\mathbf{x}$$ 先转到 $$[-1, 2]^\top$$，再水平推到 $$[1, 2]^\top$$，终点完全不同。
 
-2. <span id="ref-matmul-assoc">满足结合律 $$(AB)C = A(BC)$$，但加括号的顺序会显著改变计算开销。</span>设 $$A, B$$ 都是 $$4096 \times 4096$$ 方阵，$$\mathbf{x}$$ 是 $$4096$$ 维向量。如果按 $$(AB)\mathbf{x}$$ 先把两个方阵乘出来，结果有 $$4096^2$$ 个元素、每个元素做 $$4096$$ 次乘法，光这一步就要 $$4096^3 \approx 6.87 \times 10^{10}$$ 次乘法；如果按 $$A(B\mathbf{x})$$ 先算右边的矩阵乘向量，每次只做 $$4096^2$$ 次乘法、中间结果始终是向量，两步合起来只需 $$2 \times 4096^2 \approx 3.36 \times 10^7$$ 次乘法，计算量相差 2048 倍。LoRA 旁路推理在未合并权重时先乘降维窄矩阵再乘升维窄矩阵，省算力的原理正是这一条结合律。
+2. <span id="ref-matmul-assoc">满足结合律 $$(AB)C = A(BC)$$，但加括号的顺序会显著改变计算开销。</span>设 $$A, B$$ 都是 $$4096 \times 4096$$ 方阵，$$\mathbf{x}$$ 是 $$4096$$ 维向量。如果按 $$(AB)\mathbf{x}$$ 先把两个方阵乘出来，结果有 $$4096^2$$ 个元素、每个元素做 $$4096$$ 次乘法，仅方阵相乘这一步就要 $$4096^3 \approx 6.87 \times 10^{10}$$ 次乘法（加上最后乘向量共 $$4096^3 + 4096^2$$ 次）；如果按 $$A(B\mathbf{x})$$ 先算右边的矩阵乘向量，每次只做 $$4096^2$$ 次乘法、中间结果始终是向量，两步合起来只需 $$2 \times 4096^2 \approx 3.36 \times 10^7$$ 次乘法，总乘法次数相差约 2048 倍（精确比值为 $$2048.5$$）。LoRA 旁路推理在未合并权重时先乘降维窄矩阵再乘升维窄矩阵，省算力的原理正是这一条结合律。
 
-3. 乘积的转置与求逆都要把顺序倒过来：
+3. 乘积的转置与求逆都要把顺序倒过来（转置反序对任意内维匹配的矩阵乘积都成立，求逆反序要求 $$A, B$$ 为同阶可逆方阵）：
 
    $$
    (AB)^\top = B^\top A^\top, \qquad (AB)^{-1} = B^{-1}A^{-1}
    $$
    {: #eq-transpose-inv }
 
-   转置顺序用形状就能核对：设 $$A$$ 是 $$3 \times 2$$、$$B$$ 是 $$2 \times 4$$，乘积 $$AB$$ 是 $$3 \times 4$$，转置后应当是 $$4 \times 3$$；只有 $$(4 \times 2)(2 \times 3)$$ 也就是 $$B^\top A^\top$$ 中间的 $$2$$ 才配得上。求逆顺序则对应动作回退：先做 $$B$$ 再做 $$A$$，撤销时必须先用 $$A^{-1}$$ 撤掉最后一步 $$A$$，再用 $$B^{-1}$$ 撤掉第一步 $$B$$，代数上 $$(B^{-1}A^{-1})(AB) = B^{-1}(A^{-1}A)B = I$$。
+   转置顺序既能用形状核对（设 $$A$$ 是 $$3 \times 2$$、$$B$$ 是 $$2 \times 4$$，乘积 $$AB$$ 转置后是 $$4 \times 3$$，只有 $$B^\top A^\top$$ 的 $$(4 \times 2)(2 \times 3)$$ 内维配得上），也能按元素通项 [式](#eq-matmul-elem) 严格推出：$$((AB)^\top)_{ij} = (AB)_{ji} = \sum_{l=1}^k A_{jl} B_{li} = \sum_{l=1}^k (B^\top)_{il} (A^\top)_{lj} = (B^\top A^\top)_{ij}$$。求逆顺序则对应动作回退：先做 $$B$$ 再做 $$A$$，撤销时必须先用 $$A^{-1}$$ 撤掉最后一步 $$A$$，再用 $$B^{-1}$$ 撤掉第一步 $$B$$，代数上 $$(B^{-1}A^{-1})(AB) = B^{-1}(A^{-1}A)B = I$$。
 
 ## 代码里的行向量批次与高维张量
 
 回到文章开头的第二个问题：为什么数学推导习惯写 $$A\mathbf{x}$$，而深度学习代码里全写成 `X @ W`？
 
-原因只是样本在内存里的排布方向不同。数学推导处理单个向量时默认写成列向量 $$\mathbf{x} \in \mathbb{R}^{d \times 1}$$，从 $$d$$ 维映射到 $$d'$$ 维写作 $$\mathbf{y} = A\mathbf{x}$$，其中 $$A \in \mathbb{R}^{d' \times d}$$。但在代码里，一个序列往往包含 $$T$$ 个 token，工程惯例把第 $$t$$ 个 token 的向量横过来当成第 $$t$$ 行 $$\mathbf{x}_t^\top \in \mathbb{R}^{1 \times d}$$，上下叠成一张 $$T \times d$$ 的输入矩阵 $$X$$。
+原因只是单个样本排成列向量还是行向量的约定不同。数学推导处理单个向量时默认写成列向量 $$\mathbf{x} \in \mathbb{R}^{d \times 1}$$，从 $$d$$ 维映射到 $$d'$$ 维写作 $$\mathbf{y} = A\mathbf{x}$$，其中 $$A \in \mathbb{R}^{d' \times d}$$。但在代码里，一个序列往往包含 $$T$$ 个 token，工程惯例把第 $$t$$ 个 token 的向量横过来当成第 $$t$$ 行 $$\mathbf{x}_t^\top \in \mathbb{R}^{1 \times d}$$，上下叠成一张 $$T \times d$$ 的输入矩阵 $$X$$。
 {: #ref-row-batch }
 
 把单个列向量的等式 $$\mathbf{y}_t = A\mathbf{x}_t$$ 两边同时取转置，套用上一节的反序规则（[式](#eq-transpose-inv)）：
@@ -274,16 +282,16 @@ $$
 \mathbf{y}_t^\top = (A\mathbf{x}_t)^\top = \mathbf{x}_t^\top A^\top
 $$
 
-记权重矩阵 $$W = A^\top \in \mathbb{R}^{d \times d'}$$，再把 $$T$$ 个行向量上下拼回整张表，就得到了代码里的标准写法
+记右乘权重矩阵 $$W = A^\top \in \mathbb{R}^{d \times d'}$$（PyTorch 的标准线性层内部仍把权重参数存成 $$(d', d)$$ 的 $$A$$，前向计算时做转置右乘 $$XA^\top$$，省略偏置时等价于这里的 $$XW$$），再把 $$T$$ 个行向量上下拼回整张表，就得到了代码里的批量右乘写法
 
 $$
 Y = XW \in \mathbb{R}^{T \times d'}
 $$
 {: #eq-batch-xw }
 
-两套写法只差一个转置，几何含义完全一致：在 $$A\mathbf{x}$$ 里，$$A$$ 的每一列是输入基向量在输出空间里的落点；转置成 $$W = A^\top$$ 后，$$W$$ 的每一行就是原来的一列，因此 $$XW$$ 的每一行依然是拿输入向量的各个坐标去线性组合 $$W$$ 的各行。本系列后续推导在讲单个向量几何时用列向量 $$A\mathbf{x}$$，讲整批 token 前向计算时与 PyTorch 保持一致用 $$XW$$。
+两套写法只差一个转置，几何含义完全一致：在 $$A\mathbf{x}$$ 里，$$A$$ 的每一列是输入基向量在输出空间里的落点；转置成 $$W = A^\top$$ 后，$$W$$ 的每一行就是原来的一列，因此 $$XW$$ 的每一行依然是拿输入向量的各个坐标去线性组合 $$W$$ 的各行。本系列后续推导在讲单个向量几何时用列向量 $$A\mathbf{x}$$，讲整批 token 前向计算时统一写成 $$XW$$。
 
-实际训练和推理还会再多出一维批次大小 $$B$$（batch size），数据存成形状为 $$(B, T, d)$$ 的三维数组，这类高于二维的数组统称张量。高维批量矩阵乘法约定把最后两维当作矩阵相乘，前面的维度当作批次逐一配对：$$(B, T, d)$$ 乘以 $$(d, d')$$ 时，同一个权重矩阵 $$W$$ 会分别右乘批次里的每一个 $$T \times d$$ 矩阵，输出形状为 $$(B, T, d')$$；核对两个高维张量能否相乘时，只需把最后两维单独拎出来，检查左张量的最后一维与右张量的倒数第二维是否相等。
+实际训练和推理还会再多出一维批次大小 $$B$$（batch size），数据存成形状为 $$(B, T, d)$$ 的三维数组，这类高于二维的数组统称张量。高维批量矩阵乘法约定把最后两维当作矩阵相乘，前面的维度当作批次逐一配对：$$(B, T, d)$$ 乘以 $$(d, d')$$ 时，同一个权重矩阵 $$W$$ 会分别右乘批次里的每一个 $$T \times d$$ 矩阵，输出形状为 $$(B, T, d')$$。核对两个至少二维的高维张量能否相乘时，先把最后两维单独拎出来检查左张量的最后一维与右张量的倒数第二维是否相等，再把前面的批次维度从右向左逐一对齐，要求每一对批次维要么相等、要么其中一个为 1（自动广播复制）。
 
 把前文的 $$A = \begin{bmatrix} 2 & -1 \\ 1 & 1 \end{bmatrix}$$ 转置成 $$W = A^\top = \begin{bmatrix} 2 & 1 \\ -1 & 1 \end{bmatrix}$$，再把 $$[2, 1]$$、$$[1, 0]$$、$$[0, 1]$$ 三个二维行向量上下拼成 $$X$$ 相乘：
 
@@ -299,14 +307,14 @@ Transformer 里绝大多数浮点运算都花在 $$XW$$ 形式的矩阵乘法上
 
 1. 词表嵌入（Embedding）与输出词表头（LM Head）。设词表大小为 $$V$$、隐藏维数为 $$d$$，嵌入层维护一张 $$E \in \mathbb{R}^{V \times d}$$ 的矩阵。把编号为 $$i$$ 的词写成长度为 $$V$$ 的 one-hot 行向量 $$\mathbf{e}_i^\top$$，数学上做一次行乘矩阵 $$\mathbf{e}_i^\top E$$ 就取出了 $$E$$ 的第 $$i$$ 行（代码实现直接按整数下标索引该行，省掉乘零运算）。到模型最后一层，再把隐藏状态 $$H \in \mathbb{R}^{T \times d}$$ 乘上输出矩阵 $$W_{\mathrm{out}} \in \mathbb{R}^{d \times V}$$，一次算出每个位置在全部 $$V$$ 个词上的得分。
 2. 注意力层的线性投影。同一批输入隐藏状态 $$X \in \mathbb{R}^{T \times d}$$ 分别右乘三个权重矩阵 $$W_Q, W_K, W_V$$，相当于把同一组 token 向量各自做三次不同的空间线性变换，分别送进查询、键和值子空间；多头注意力做完加权汇聚后，还要再右乘一次 $$W_O$$ 映射回原来的隐藏空间。
-3. 前馈网络（FFN）与非线性激活的必要性。FFN 先用一个矩阵 $$W_1 \in \mathbb{R}^{d \times d_{\mathrm{ff}}}$$ 把向量映射到更高维空间，经过逐元素非线性激活函数（如 ReLU、GELU 或 SwiGLU 门控）把空间网格“折弯”，再用 $$W_2 \in \mathbb{R}^{d_{\mathrm{ff}} \times d}$$ 映射回 $$d$$ 维。这里也能立刻看出为什么要夹非线性激活：假如去掉中间的激活函数，连续两层变成 $$(XW_1)W_2$$，根据[矩阵结合律](#ref-matmul-assoc)它完全等价于 $$X(W_1 W_2) = XW_{\mathrm{merged}}$$，哪怕堆叠一百层线性层，表达能力也和单独乘一个 $$d \times d$$ 矩阵没有任何区别。
+3. 前馈网络（FFN）与非线性激活的必要性。经典两层前馈网络先用一个矩阵 $$W_1 \in \mathbb{R}^{d \times d_{\mathrm{ff}}}$$ 把向量映射到更高维空间，经过逐元素非线性激活函数（如 ReLU 或 GELU；现代大模型常用带两路门控乘法的 SwiGLU 变体，第五篇再具体展开）引入非线性变换，再用 $$W_2 \in \mathbb{R}^{d_{\mathrm{ff}} \times d}$$ 映射回 $$d$$ 维。在不带偏置与门控的连续线性层上，也能看出为什么要夹非线性激活：假如去掉中间的激活函数，连续两层变成 $$(XW_1)W_2$$，根据[矩阵结合律](#ref-matmul-assoc)它完全等价于 $$X(W_1 W_2) = XW_{\mathrm{merged}}$$，哪怕堆叠一百层纯线性投影，表达能力也不会超出单独乘一个 $$d \times d$$ 矩阵。
 
 下表汇总了这一篇涉及的几种基本矩阵运算、形状要求和空间几何含义：
 
 | 运算 | 记号与形状 | 代数读法 | 空间变换含义 |
 | --- | --- | --- | --- |
-| 矩阵乘列向量 | $$A\mathbf{x}$$，$$(m \times n)(n \times 1) \to m \times 1$$ | 各列按 $$x_j$$ 线性组合；或各行与 $$\mathbf{x}$$ 点积 | 把标准基 $$\mathbf{e}_j$$ 送到第 $$j$$ 列 $$\mathbf{a}_j$$，网格平行等距变形 |
-| 向量外积 | $$\mathbf{u}\mathbf{v}^\top$$，$$(m \times 1)(1 \times n) \to m \times n$$ | 第 $$(i, j)$$ 元素为 $$u_i v_j$$，各列均与 $$\mathbf{u}$$ 共线 | 沿 $$\mathbf{v}$$ 读取标量再投到直线 $$\mathbf{u}$$ 上，秩恒为 1 |
+| 矩阵乘列向量 | $$A\mathbf{x}$$，$$(m \times n)(n \times 1) \to m \times 1$$ | 各列按 $$x_j$$ 线性组合；或各行与 $$\mathbf{x}$$ 点积 | 把标准基 $$\mathbf{e}_j$$ 送到第 $$j$$ 列 $$\mathbf{a}_j$$；可逆时网格平行等距变形 |
+| 向量外积 | $$\mathbf{u}\mathbf{v}^\top$$，$$(m \times 1)(1 \times n) \to m \times n$$ | 第 $$(i, j)$$ 元素为 $$u_i v_j$$，各列均与 $$\mathbf{u}$$ 共线 | 沿 $$\mathbf{v}$$ 读取标量再投到直线 $$\mathbf{u}$$ 上，两向量非零时秩为 1 |
 | 矩阵乘矩阵 | $$AB$$，$$(m \times k)(k \times n) \to m \times n$$ | 按列 $$A\mathbf{b}_j$$；按元素行乘列；按 $$k$$ 项外积之和 | 先施加变换 $$B$$，再施加变换 $$A$$（从右往左复合） |
 | 方阵求逆 | $$A^{-1}$$，$$n \times n$$（需 $$\det A \ne 0$$） | $$A^{-1}A = AA^{-1} = I$$ | 空间未发生降维时，把 $$A$$ 造成的网格变形原路退回 |
 | 行向量批次投影 | $$XW$$，$$(T \times d)(d \times d') \to T \times d'$$ | $$W = A^\top$$，每行对 $$W$$ 的各行做线性组合 | 对批次内 $$T$$ 个向量并行施加同一个线性变换 |
@@ -324,7 +332,7 @@ Transformer 里绝大多数浮点运算都花在 $$XW$$ 形式的矩阵乘法上
 | $$I$$、$$A^{-1}$$、$$\det A$$ | 单位矩阵、方阵的逆矩阵、方阵的行列式 |
 | $$X^\top$$ | 转置 |
 | $$\mathbf{x}^\top \mathbf{y}$$、$$\langle \mathbf{x}, \mathbf{y} \rangle$$ | 点积（内积） |
-| $$\mathbf{u}\mathbf{v}^\top$$ | 外积（列向量乘行向量，结果为秩 1 矩阵） |
+| $$\mathbf{u}\mathbf{v}^\top$$ | 外积（列向量乘行向量，两向量非零时为秩 1 矩阵） |
 | $$\lVert \mathbf{x} \rVert_2$$ | L2 范数 |
 | $$\odot$$ | 逐元素相乘 |
 | $$\mathbb{R}^{m \times n}$$ | $$m$$ 行 $$n$$ 列的实矩阵集合 |
@@ -352,7 +360,7 @@ Transformer 里绝大多数浮点运算都花在 $$XW$$ 形式的矩阵乘法上
 
 本篇内容对应的章节：
 
-- Gilbert Strang，Introduction to Linear Algebra，第 6 版，第 1 章 Vectors and Matrices、第 2.5 节 Inverse Matrices、第 5.1 节 The Properties of Determinants。
+- Gilbert Strang，Introduction to Linear Algebra，第 6 版，第 1 章 Vectors and Matrices、第 2.2 节 Inverse Matrices、第 5.2–5.3 节 Permutations and Cofactors / Cramer's Rule, Inverses, Volumes。
 - Marc Peter Deisenroth 等，[Mathematics for Machine Learning](https://mml-book.github.io/)，第 2.2 节 Matrices、第 2.5 节 Linear Independence、第 2.7 节 Linear Mappings、第 4.1 节 Determinant and Trace。
 - Ian Goodfellow 等，[Deep Learning](https://www.deeplearningbook.org/)，第 2.1 节 Scalars, Vectors, Matrices and Tensors、第 2.2 节 Multiplying Matrices and Vectors、第 2.3 节 Identity and Inverse Matrices。
 - 3Blue1Brown，[Essence of linear algebra](https://www.3blue1brown.com/topics/linear-algebra) 第 1 到 7 集：向量、线性组合与张成空间、线性变换与矩阵、矩阵乘法与复合、行列式、逆矩阵与列空间。
